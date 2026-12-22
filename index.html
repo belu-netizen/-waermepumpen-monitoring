@@ -18,7 +18,7 @@ a{color:#075a9a}
 small{color:#516372}
 .scroll{overflow-x:auto}
 @media(max-width:640px){th,td{padding:7px;font-size:14px}}
-button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:8px;padding:6px 10px;background:#f7fbff;color:#132536;font-size:14px}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:3px 0}.candidate-card details:not([open]){font-size:12px}.candidate-card p{margin:6px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}.export-fields textarea{width:95%;min-height:45px;resize:vertical}.export-fields label{display:block;margin:9px 0}.export-fields small{display:block}</style>
+button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:8px;padding:6px 10px;background:#f7fbff;color:#132536;font-size:14px}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:3px 0}.candidate-card details:not([open]){font-size:12px}.candidate-card p{margin:6px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}.req-card{background:#f4f9ff;border:1px solid #c5d7e5;border-radius:8px;padding:10px;margin:8px 0}.req-card p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.export-fields textarea{width:95%;min-height:45px;resize:vertical}.export-fields label{display:block;margin:9px 0}.export-fields small{display:block}</style>
 </head>
 <body>
 <header>
@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="button" id="exportForm">Für SharePoint exportieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><dialog id="exportDialog"><h2>Für SharePoint vorbereiten</h2><p>Diese vier Werte in den manuellen Flow „Regelwerksmonitor SharePoint Speicherung“ übernehmen. Keine automatische Übertragung.</p><div id="exportFields" class="export-fields"></div><button type="button" id="downloadExport">JSON herunterladen</button> <button type="button" id="closeExport">Schließen</button><p id="exportHint" role="status"></p></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<textarea name="requirements" rows="5"></textarea></label><fieldset><legend>Strukturierte Anforderungen</legend><label>Themenbereich<input name="topic"></label><label>Betroffene Anlagen<input name="equipment"></label><label>Rechtsgrundlage<input name="legalbasis"></label><label>Fristen / Grenzwerte<input name="deadlines"></label><label>Fachlicher Prüfstatus<input name="review"></label></fieldset><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="button" id="exportForm">Für SharePoint exportieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><dialog id="exportDialog"><h2>Für SharePoint vorbereiten</h2><p>Diese vier Werte in den manuellen Flow „Regelwerksmonitor SharePoint Speicherung“ übernehmen. Keine automatische Übertragung.</p><div id="exportFields" class="export-fields"></div><button type="button" id="downloadExport">JSON herunterladen</button> <button type="button" id="closeExport">Schließen</button><p id="exportHint" role="status"></p></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -199,19 +199,26 @@ $('exportForm').onclick=()=>{const f=$('ruleForm').elements;const v=k=>f.namedIt
 $('closeExport').onclick=()=>$('exportDialog').close();
 $('downloadExport').onclick=()=>{const blob=new Blob([JSON.stringify(exportRecord,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='regelwerk-sharepoint-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 const storageKey='regelwerksmonitor-zusaetze-v1';
+const editKey='regelwerksmonitor-edits-v2';
+let structured={},editingIndex=null;
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
+try{const saved=JSON.parse(localStorage.getItem(editKey)||'{}');if(saved.edits)for(const [i,r] of Object.entries(saved.edits))if(Number(i)<data.length&&Array.isArray(r)&&r.length===9)data[Number(i)]=r;if(saved.structured)structured=saved.structured;}catch(e){console.warn(e)}
+function persist(){const edits={};for(let i=0;i<20;i++)edits[i]=data[i];localStorage.setItem(editKey,JSON.stringify({edits,structured}));localStorage.setItem(storageKey,JSON.stringify(data.slice(20)));}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
-$('addRule').addEventListener('click',()=>$('ruleDialog').showModal());
-$('cancelRule').addEventListener('click',()=>{lastVerifiedCelex=null;candidateRows=[];$('candidateView').replaceChildren();$('annexTableView').replaceChildren();$('ruleDialog').close();});
-$('ruleForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=k=>String(f.get(k)||'').trim();const url=v('source');if(url&&!url.startsWith('https://')){$('formStatus').textContent='Bitte eine HTTPS-Quellenadresse eingeben.';return;}const r=[v('title'),v('category'),v('priority'),v('scope')||'Prüfung erforderlich',v('date')||'offen',v('application')||'offen',v('status')||'Prüfung erforderlich',url,v('requirements')||'Noch nicht geprüft'];try{localStorage.setItem(storageKey,JSON.stringify(data.slice(20).concat([r])))}catch(err){$('formStatus').textContent='Lokales Speichern fehlgeschlagen.';return;}data.push(r);refreshFilters();draw();e.currentTarget.reset();$('ruleDialog').close();});
+function resetForm(){editingIndex=null;$('ruleForm').reset();$('ruleDialog').querySelector('h2').textContent='Regelwerk hinzufügen';$('formStatus').textContent='';lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();$('annexTableView').replaceChildren();}
+$('addRule').onclick=()=>{resetForm();$('ruleDialog').showModal();};
+$('cancelRule').onclick=()=>{$('ruleDialog').close();resetForm();};
+function editRule(index){resetForm();editingIndex=index;const r=data[index],f=$('ruleForm').elements;const fields={title:r[0],category:r[1],priority:r[2],scope:r[3],date:r[4],application:r[5],status:r[6],source:r[7],requirements:r[8],...(structured[index]||{})};for(const [k,v] of Object.entries(fields)){const el=f.namedItem(k);if(el){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v||'';}}$('ruleDialog').querySelector('h2').textContent='Regelwerk bearbeiten';$('ruleDialog').showModal();}
+$('ruleForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=k=>String(f.get(k)||'').trim();if(v('source')&&!v('source').startsWith('https://')){$('formStatus').textContent='HTTPS-Quelle erforderlich.';return;}const r=[v('title'),v('category'),v('priority'),v('scope')||'offen',v('date')||'offen',v('application')||'offen',v('status')||'Prüfung erforderlich',v('source'),v('requirements')||'Noch nicht geprüft'];const i=editingIndex===null?data.length:editingIndex;const old=data[i],oldMeta=structured[i];data[i]=r;structured[i]={topic:v('topic'),equipment:v('equipment'),legalbasis:v('legalbasis'),deadlines:v('deadlines'),review:v('review')};try{persist();}catch(err){if(old)data[i]=old;else data.pop();if(oldMeta)structured[i]=oldMeta;else delete structured[i];$('formStatus').textContent='Lokales Speichern fehlgeschlagen.';return;}refreshFilters();draw();$('ruleDialog').close();resetForm();});
 refreshFilters();
+function requirementMarkup(r,i){const m=structured[i]||{};return '<div class="req-card">'+[['Themenbereich',m.topic],['Betroffene Anlagen',m.equipment],['Anforderung',r[8]],['Rechtsgrundlage',m.legalbasis],['Fristen / Grenzwerte',m.deadlines],['Fachlicher Prüfstatus',m.review]].map(([k,v])=>'<p><b>'+esc(k)+':</b> '+esc(v||'Noch nicht erfasst')+'</p>').join('')+'</div>';}
 function draw(){
   const q=$('q').value.toLocaleLowerCase('de');
   const scope=$('scope').value;
   const cat=$('cat').value;
   const prio=$('prio').value;
 
-  const filtered=data.filter(r=>
+  const filtered=data.map((r,index)=>({r,index})).filter(({r})=>
     (!scope||r[3]===scope)&&
     (!cat||r[1]===cat)&&
     (!prio||r[2]===prio)&&
@@ -220,7 +227,7 @@ function draw(){
 
   $('count').textContent=filtered.length+' von '+data.length+' Einträgen';
 
-  $('body').innerHTML=filtered.map((r,i)=>`
+  $('body').innerHTML=filtered.map(({r,index},i)=>`
     <tr>
       <td><b>${esc(r[0])}</b><br>
         <small>Kundmachung: ${esc(r[4])}<br>
@@ -229,10 +236,10 @@ function draw(){
       <td>${esc(r[1])}<br><b>${esc(r[2])}</b></td>
       <td>${esc(r[3])}<br><small>${esc(r[6])}</small></td>
       <td>
-        <button type="button" class="rowExport" data-row="${i}">Für SharePoint exportieren</button>
+        <button type="button" class="rowEdit" data-index="${index}">Bearbeiten</button> <button type="button" class="rowExport" data-row="${i}">Für SharePoint exportieren</button>
         <details>
           <summary>Anforderungen ansehen</summary>
-          <p>${esc(r[8])}</p>
+          ${requirementMarkup(r,index)}
           <a href="${esc(r[7])}" target="_blank" rel="noopener noreferrer">
             Primärquelle öffnen ↗
           </a>
@@ -240,7 +247,8 @@ function draw(){
       </td>
     </tr>
   `).join('')||'<tr><td colspan="4">Keine Treffer</td></tr>';
-  document.querySelectorAll('.rowExport').forEach(b=>b.onclick=()=>openExport(filtered[Number(b.dataset.row)]));
+  document.querySelectorAll('.rowEdit').forEach(b=>b.onclick=()=>editRule(Number(b.dataset.index)));
+  document.querySelectorAll('.rowExport').forEach(b=>b.onclick=()=>openExport(filtered[Number(b.dataset.row)].r));
 }
 
 for(const id of ['q','scope','cat','prio'])
