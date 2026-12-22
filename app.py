@@ -53,7 +53,12 @@ def recherche():
                 continue
             title = soup.title.get_text(" ", strip=True) if soup.title else ""
             candidates.append({"bezeichnung": f"{category} {year}/{int(number)}", "kategorie": category, "quelle": url, "seitentitel": title[:300], "celex": celex})
-        except (requests.RequestException, ValueError):
+                except (requests.RequestException, ValueError) as exc:
+            app.logger.warning(
+                "EUR-Lex-Abruf fehlgeschlagen: %s | %s",
+                url,
+                str(exc)
+            )
             continue
     if not candidates:
         return jsonify(status="nicht_verifiziert", hinweis="Offizielle Quelle derzeit nicht eindeutig abrufbar. Bitte manuell prüfen."), 503
