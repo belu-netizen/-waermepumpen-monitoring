@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<textarea name="requirements" rows="5"></textarea></label><fieldset><legend>Strukturierte Anforderungen</legend><label>Themenbereich<input name="topic"></label><label>Betroffene Anlagen<input name="equipment"></label><label>Rechtsgrundlage<input name="legalbasis"></label><label>Fristen / Grenzwerte<input name="deadlines"></label><label>Fachlicher Prüfstatus<input name="review"></label></fieldset><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="button" id="exportForm">Für SharePoint exportieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><dialog id="exportDialog"><h2>Für SharePoint vorbereiten</h2><p>Diese vier Werte in den manuellen Flow „Regelwerksmonitor SharePoint Speicherung“ übernehmen. Keine automatische Übertragung.</p><div id="exportFields" class="export-fields"></div><button type="button" id="downloadExport">JSON herunterladen</button> <button type="button" id="closeExport">Schließen</button><p id="exportHint" role="status"></p></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert Quellen- und Titelvorschläge für EU-Rechtsakte und österreichisches Recht. RIS-Treffer müssen vor Übernahme ausgewählt werden. Rechtsstand und Anforderungen bleiben fachlich zu prüfen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<textarea name="requirements" rows="5"></textarea></label><fieldset><legend>Strukturierte Anforderungen</legend><label>Themenbereich<input name="topic"></label><label>Betroffene Anlagen<input name="equipment"></label><label>Rechtsgrundlage<input name="legalbasis"></label><label>Fristen / Grenzwerte<input name="deadlines"></label><label>Fachlicher Prüfstatus<input name="review"></label></fieldset><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="risResults" aria-live="polite" style="margin:10px 0;display:grid;gap:8px"></div><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="button" id="exportForm">Für SharePoint exportieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><dialog id="exportDialog"><h2>Für SharePoint vorbereiten</h2><p>Diese vier Werte in den manuellen Flow „Regelwerksmonitor SharePoint Speicherung“ übernehmen. Keine automatische Übertragung.</p><div id="exportFields" class="export-fields"></div><button type="button" id="downloadExport">JSON herunterladen</button> <button type="button" id="closeExport">Schließen</button><p id="exportHint" role="status"></p></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -76,7 +76,7 @@ for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){
 }
 
 const API_BASE='https://waermepumpen-monitor-api.onrender.com';
-$('researchRule').addEventListener('click',async()=>{
+async function researchEU(){
  const form=$('ruleForm'), status=$('formStatus');
  const q=form.elements.namedItem('title').value.trim();
  lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();$('annexTableView').replaceChildren();
@@ -99,6 +99,59 @@ $('researchRule').addEventListener('click',async()=>{
   status.textContent='Titel und offizielle Quelle übernommen. Bitte Datum, Fristen, Anforderungen und Relevanz fachlich prüfen, bevor du speicherst. Speicherung derzeit nur in diesem Browser.';
  }catch(error){status.textContent='Recherche derzeit nicht erreichbar. Bitte Verbindung prüfen.';}
  finally{button.disabled=false;}
+}
+// RIS source candidates are suggestions; the user must select one explicitly.
+let risCandidates=[];
+function chooseRisCandidate(hit,scope){
+ const f=$('ruleForm').elements;
+ f.namedItem('title').value=hit.metadaten?.titel_kandidat||hit.bezeichnung;
+ f.namedItem('source').value=hit.quelle;
+ f.namedItem('scope').value=scope==='bund'?'Österreich Bund':(f.namedItem('scope').value||'Bundesland prüfen');
+ const category=f.namedItem('category');
+ const current=category.value;
+ if(!/^(Bundes|Landes)(gesetz|verordnung)$/.test(current)){
+  const suggested=(scope==='bund'?'Bundes':'Landes')+(/verordnung/i.test(hit.bezeichnung)?'verordnung':'gesetz');
+  category.value=suggested;
+ }
+ f.namedItem('status').value='Fachliche Prüfung erforderlich';
+ $('formStatus').textContent='RIS-Quellenvorschlag übernommen. Ausgabe, geltende Fassung, Anwendungsdatum und Anforderungen bleiben unverändert und müssen geprüft werden.';
+ $('risResults').replaceChildren();
+}
+async function researchRIS(q){
+ const status=$('formStatus'),panel=$('risResults');panel.replaceChildren();
+ const category=$('ruleForm').elements.namedItem('category').value;
+ const scope=/^Landes/.test(category)||/^(NÖ|OÖ|Wien|Salzburg|Burgenland|Steiermark|Kärnten|Tirol|Vorarlberg)/i.test(q)?'land':'bund';
+ status.textContent='RIS-Recherche läuft …';
+ const response=await fetch(API_BASE+'/api/ris-recherche?q='+encodeURIComponent(q)+'&bereich='+scope);
+ const result=await response.json();
+ if(!response.ok){status.textContent=result.hinweis||'RIS-Recherche fehlgeschlagen.';return;}
+ const raw=Array.isArray(result.treffer)?result.treffer:[];
+ const unique=new Map();
+ for(const hit of raw){
+  if(!hit||!hit.bezeichnung||!hit.quelle)continue;
+  const key=hit.bezeichnung.toLocaleLowerCase('de').trim();
+  if(!unique.has(key))unique.set(key,hit);
+ }
+ risCandidates=[...unique.values()];
+ if(!risCandidates.length){status.textContent='Keine RIS-Quellenvorschläge erkannt. Bitte Bezeichnung und Rechtsbereich prüfen.';return;}
+ status.textContent=risCandidates.length+' RIS-Regelwerksvorschlag/-vorschläge. Bitte amtliche Quelle öffnen und passenden Treffer auswählen.';
+ for(const hit of risCandidates){
+  const card=document.createElement('div');card.className='candidate-card';
+  const label=document.createElement('strong');label.textContent=hit.bezeichnung;
+  const link=document.createElement('a');link.href=hit.quelle;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Amtliche RIS-Quelle prüfen';
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Diesen Vorschlag übernehmen';btn.onclick=()=>chooseRisCandidate(hit,scope);
+  card.append(label,document.createElement('br'),link,document.createTextNode(' '),btn);panel.append(card);
+ }
+}
+$('researchRule').addEventListener('click',async()=>{
+ const q=$('ruleForm').elements.namedItem('title').value.trim();
+ if(!q){$('formStatus').textContent='Bitte zuerst eine Kurzbezeichnung eingeben.';return;}
+ $('risResults').replaceChildren();
+ const isEU=/^(?:(?:EU|Verordnung|Richtlinie|VO|RL)[\s()/-]*)?20\d{2}\/\d{1,4}$/i.test(q);
+ const btn=$('researchRule');btn.disabled=true;
+ try{if(isEU)await researchEU();else await researchRIS(q);}
+ catch(e){$('formStatus').textContent='Recherche derzeit nicht erreichbar. Bitte später erneut versuchen.';}
+ finally{btn.disabled=false;}
 });
 $('findSections').addEventListener('click',async()=>{
  const out=$('passages');out.textContent='Artikel und Anhänge werden gesucht …';
@@ -205,7 +258,7 @@ try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isAr
 try{const saved=JSON.parse(localStorage.getItem(editKey)||'{}');if(saved.edits)for(const [i,r] of Object.entries(saved.edits))if(Number(i)<data.length&&Array.isArray(r)&&r.length===9)data[Number(i)]=r;if(saved.structured)structured=saved.structured;}catch(e){console.warn(e)}
 function persist(){const edits={};for(let i=0;i<20;i++)edits[i]=data[i];localStorage.setItem(editKey,JSON.stringify({edits,structured}));localStorage.setItem(storageKey,JSON.stringify(data.slice(20)));}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
-function resetForm(){editingIndex=null;$('ruleForm').reset();$('ruleDialog').querySelector('h2').textContent='Regelwerk hinzufügen';$('formStatus').textContent='';lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();$('annexTableView').replaceChildren();}
+function resetForm(){editingIndex=null;$('ruleForm').reset();$('ruleDialog').querySelector('h2').textContent='Regelwerk hinzufügen';$('formStatus').textContent='';lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();$('annexTableView').replaceChildren();$('risResults').replaceChildren();}
 $('addRule').onclick=()=>{resetForm();$('ruleDialog').showModal();};
 $('cancelRule').onclick=()=>{$('ruleDialog').close();resetForm();};
 function editRule(index){resetForm();editingIndex=index;const r=data[index],f=$('ruleForm').elements;const fields={title:r[0],category:r[1],priority:r[2],scope:r[3],date:r[4],application:r[5],status:r[6],source:r[7],requirements:r[8],...(structured[index]||{})};for(const [k,v] of Object.entries(fields)){const el=f.namedItem(k);if(el){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v||'';}}$('ruleDialog').querySelector('h2').textContent='Regelwerk bearbeiten';$('ruleDialog').showModal();}
