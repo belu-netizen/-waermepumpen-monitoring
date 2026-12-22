@@ -282,5 +282,38 @@ def anforderungskandidaten():
         app.logger.warning("CELLAR Kandidatenabruf %s: %s",celex,type(exc).__name__)
         return jsonify(status="nicht_verfuegbar",hinweis="CELLAR-Rechtstext derzeit nicht abrufbar."),502
 
+
+@app.get("/api/anhang-iv-tabellen")
+def anhang_iv_tabellen():
+    """Extract raw table rows after an Annex IV heading, not legal conclusions."""
+    from bs4 import BeautifulSoup
+    celex=(request.args.get("celex") or "").strip().upper()
+    if not re.fullmatch(r"3(?:19|20)\d{2}[RL]\d{4}",celex):
+        return jsonify(error="Ungültiges CELEX-Format"),400
+    try:
+        resp=requests.get(CELLAR+celex,headers={"Accept":"application/xhtml+xml","Accept-Language":"deu","User-Agent":"Regelwerksmonitor-Test/1.2"},timeout=25)
+        resp.raise_for_status()
+        if len(resp.content)>6_000_000:return jsonify(status="zu_gross"),413
+        soup=BeautifulSoup(resp.content,"html.parser")
+        for el in soup(["script","style","nav","footer"]):el.decompose()
+        headings=[el for el in soup.find_all(True) if el.name not in ("script","style") and el.get_text(" ",strip=True).lower()=="anhang iv" and len(el.find_all(True))<4]
+        if not headings:return jsonify(status="keine_anhang_ueberschrift",zeilen=[],hinweis="Anhang IV konnte im XHTML nicht sicher abgegrenzt werden."),200
+        heading=headings[-1]
+        rows=[]
+        for element in heading.next_elements:
+            if getattr(element,"name",None) and element is not heading and element.get_text(" ",strip=True).lower() in ("anhang v","anhang vi") and len(element.find_all(True))<4:break
+            if getattr(element,"name",None)!="tr":continue
+            cells=element.find_all(["td","th"],recursive=False)
+            if len(cells)<2:continue
+            texts=[" ".join(c.get_text(" ",strip=True).split())[:650] for c in cells]
+            if not any(texts):continue
+            rows.append({"spalten":texts,"fundstelle":"Anhang IV","status":"Ungeprüfter Tabellenrohdatensatz"})
+            if len(rows)>=100:break
+        return jsonify(status="tabellen_rohdaten" if rows else "keine_tabellenzeilen",celex=celex,quelle=CELLAR+celex,zeilen=rows,
+          hinweis="Ungeprüfte Tabellenrohwerte aus XHTML. Spaltenüberschriften, zusammengeführte Zellen, Fristen, Ausnahmen und GWP-Grenzen müssen am amtlichen Original geprüft werden.")
+    except requests.RequestException as exc:
+        app.logger.warning("CELLAR Anhang-IV-Tabellen %s: %s",celex,type(exc).__name__)
+        return jsonify(status="nicht_verfuegbar",hinweis="CELLAR momentan nicht abrufbar"),502
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))

@@ -18,7 +18,7 @@ a{color:#075a9a}
 small{color:#516372}
 .scroll{overflow-x:auto}
 @media(max-width:640px){th,td{padding:7px;font-size:14px}}
-button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:9px;padding:10px;background:#f7fbff;color:#132536}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:7px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
+button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:8px;padding:6px 10px;background:#f7fbff;color:#132536;font-size:14px}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:3px 0}.candidate-card details:not([open]){font-size:12px}.candidate-card p{margin:6px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
 </head>
 <body>
 <header>
@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -79,7 +79,7 @@ const API_BASE='https://waermepumpen-monitor-api.onrender.com';
 $('researchRule').addEventListener('click',async()=>{
  const form=$('ruleForm'), status=$('formStatus');
  const q=form.elements.namedItem('title').value.trim();
- lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();
+ lastVerifiedCelex=null;candidateRows=[];$('passages').textContent='';$('candidateView').replaceChildren();$('annexTableView').replaceChildren();
  if(!q){status.textContent='Bitte zuerst eine Kurzbezeichnung eingeben.';return;}
  const button=$('researchRule');button.disabled=true;status.textContent='CELLAR-Recherche läuft …';
  try{
@@ -110,6 +110,26 @@ $('findSections').addEventListener('click',async()=>{
   out.textContent='Nur ungeprüfte Fundstellenkandidaten. Originaltext prüfen.\n\n'+d.fundstellen.map(x=>x.fundstelle+'\n'+(x.textauszuege||[]).join('\n')).join('\n\n');
  }catch(e){out.textContent='Fundstellenabruf fehlgeschlagen.';}
 });
+$('annexTable').addEventListener('click',async()=>{
+ const view=$('annexTableView');view.replaceChildren();
+ if(!lastVerifiedCelex){view.textContent='Bitte zuerst das Regelwerk recherchieren.';return;}
+ view.textContent='Tabellenstruktur aus Anhang IV wird untersucht …';
+ try{
+  const response=await fetch(API_BASE+'/api/anhang-iv-tabellen?celex='+encodeURIComponent(lastVerifiedCelex));
+  const data=await response.json();view.replaceChildren();
+  if(!response.ok||!Array.isArray(data.zeilen)||!data.zeilen.length){view.textContent=data.hinweis||'Keine Tabellenzeilen gefunden.';return;}
+  const intro=document.createElement('p');intro.textContent='Ungeprüfte Tabellenrohwerte aus Anhang IV. Keine automatisch bestätigten Produktverbote oder Fristen.';view.append(intro);
+  const wrap=document.createElement('div');wrap.style.overflowX='auto';
+  const table=document.createElement('table');table.style.fontSize='13px';
+  const tbody=document.createElement('tbody');
+  data.zeilen.forEach((item,i)=>{
+   const row=document.createElement('tr');
+   const first=document.createElement('td');first.textContent=String(i+1);row.append(first);
+   item.spalten.forEach(value=>{const td=document.createElement('td');td.textContent=value;row.append(td);});tbody.append(row);
+  });table.append(tbody);wrap.append(table);view.append(wrap);
+  const a=document.createElement('a');a.href=data.quelle;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Amtliche Fassung öffnen';view.append(a);
+ }catch(e){view.textContent='Tabellenabruf fehlgeschlagen.';}
+});
 let candidateRows=[];
 $('extractCandidates').addEventListener('click',async()=>{
  const view=$('candidateView');view.replaceChildren();
@@ -131,7 +151,7 @@ $('extractCandidates').addEventListener('click',async()=>{
    const name=document.createElement('strong');name.textContent=item.fundstelle+' · '+item.betroffen;
    row.append(cb,name);card.append(row);
    const detail=document.createElement('details');
-   const summary=document.createElement('summary');summary.textContent='Textstelle und Prüfangaben anzeigen';detail.append(summary);
+   const summary=document.createElement('summary');summary.textContent='Details prüfen';detail.append(summary);
    for(const [title,value] of [['Originalauszug',item.textauszug],['Datumsnennungen',(item.datumsnennungen||[]).join(', ')||'nicht ermittelt'],['GWP-Passagen',(item.gwp_textstellen||[]).join(' | ')||'nicht ermittelt'],['Prüfstatus',item.status]]){
     const p=document.createElement('p');const b=document.createElement('b');b.textContent=title+': ';p.append(b,document.createTextNode(value));detail.append(p);
    }
@@ -167,7 +187,7 @@ const storageKey='regelwerksmonitor-zusaetze-v1';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
 $('addRule').addEventListener('click',()=>$('ruleDialog').showModal());
-$('cancelRule').addEventListener('click',()=>{lastVerifiedCelex=null;candidateRows=[];$('candidateView').replaceChildren();$('ruleDialog').close();});
+$('cancelRule').addEventListener('click',()=>{lastVerifiedCelex=null;candidateRows=[];$('candidateView').replaceChildren();$('annexTableView').replaceChildren();$('ruleDialog').close();});
 $('ruleForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=k=>String(f.get(k)||'').trim();const url=v('source');if(url&&!url.startsWith('https://')){$('formStatus').textContent='Bitte eine HTTPS-Quellenadresse eingeben.';return;}const r=[v('title'),v('category'),v('priority'),v('scope')||'Prüfung erforderlich',v('date')||'offen',v('application')||'offen',v('status')||'Prüfung erforderlich',url,v('requirements')||'Noch nicht geprüft'];try{localStorage.setItem(storageKey,JSON.stringify(data.slice(20).concat([r])))}catch(err){$('formStatus').textContent='Lokales Speichern fehlgeschlagen.';return;}data.push(r);refreshFilters();draw();e.currentTarget.reset();$('ruleDialog').close();});
 refreshFilters();
 function draw(){
