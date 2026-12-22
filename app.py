@@ -35,31 +35,38 @@ def test():
 
 
 def xml_metadata(payload, celex):
-    """Extract only explicit values; do not infer validity, deadlines or requirements."""
+    """Extract language-specific title and record dates without inferring legal status."""
     try:
         root = ET.fromstring(payload)
     except ET.ParseError:
         return {"format": "nicht als XML lesbar", "celex_im_metadatensatz": False}
-    values = []
     titles = []
-    dates = []
+    dates = {}
+    values = []
     for elem in root.iter():
         local = elem.tag.rsplit("}", 1)[-1].lower()
         text = (elem.text or "").strip()
+        values.extend(str(v) for v in elem.attrib.values())
         if text:
             values.append(text)
-            if ("title" in local or "titel" in local) and len(text) > 12:
-                titles.append(text)
-            if ("date" in local or "datum" in local) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
-                dates.append(text)
-        values.extend(str(v) for v in elem.attrib.values())
-    matched = any(celex in v for v in values)
-    result = {"format": "XML/RDF", "celex_im_metadatensatz": matched}
-    if matched and titles:
-        result["titel_kandidat"] = next((t[:350] for t in titles if "de" in t.lower()), titles[0][:350])
-    if matched and dates:
-        result["datumswerte_ohne_zuordnung"] = list(dict.fromkeys(dates))[:5]
-    return result
+        if local in ("expression_title", "title") and len(text) > 30:
+            lang = next((v for k, v in elem.attrib.items() if k.endswith("}lang")), "")
+            titles.append((lang, text[:600]))
+        if local in ("creationdate", "lastmodificationdate") and text:
+            dates[local] = text
+    title = next((t for lang, t in titles if lang.lower().startswith("de")), titles[0][1] if titles else None)
+    year_number = celex[1:5] + "/" + str(int(celex[6:]))
+    expected_type = "verordnung" if celex[5] == "R" else "richtlinie"
+    title_match = bool(title and year_number in title and expected_type in title.lower())
+    return {
+        "format": "XML/RDF",
+        "celex_im_metadatensatz": any(celex in value for value in values),
+        "titel_kandidat": title,
+        "titel_passt_zu_nummer_und_typ": title_match,
+        "datensatz_erstellungsdatum": dates.get("creationdate"),
+        "datensatz_letzte_aenderung": dates.get("lastmodificationdate"),
+        "hinweis": "Datensatzdaten sind keine Inkrafttretens- oder Anwendungsdaten."
+    }
 
 
 @app.get("/api/cellar-diagnose")
@@ -134,7 +141,7 @@ def recherche():
             hit = {"bezeichnung": f"{category} {year}/{int(number)}", "kategorie": category, "celex": celex,
                    "quelle": url, "abgerufen_am": datetime.now(timezone.utc).date().isoformat(),
                    "pruefung_erforderlich": True, "metadaten": meta}
-            hit["identitaet_bestaetigt"] = meta["celex_im_metadatensatz"]
+            hit["identitaet_bestaetigt"] = bool(meta["titel_passt_zu_nummer_und_typ"] or meta["celex_im_metadatensatz"])
             hits.append(hit)
         except requests.RequestException as exc:
             app.logger.warning("CELLAR-Abfrage %s fehlgeschlagen: %s", celex, str(exc))
