@@ -41,7 +41,8 @@ def recherche():
     year, number = match.groups()
     candidates = []
     for kind, category in (("reg", "EU-Verordnung"), ("dir", "EU-Richtlinie")):
-        url = f"https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:3{year}{'R' if kind == 'reg' else 'L'}{int(number):04d}"        try:
+        url = f"https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:3{year}{'R' if kind == 'reg' else 'L'}{int(number):04d}"
+        try:
             resp = requests.get(url, timeout=12, headers={"User-Agent": "Regelwerksmonitor-Prototyp/1.0", "Accept-Language": "de"})
             resp.raise_for_status()
             app.logger.warning(
