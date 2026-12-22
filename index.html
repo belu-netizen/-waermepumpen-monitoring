@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wärmepumpen-Regelwerksmonitor Österreich</title>
@@ -18,17 +18,17 @@ a{color:#075a9a}
 small{color:#516372}
 .scroll{overflow-x:auto}
 @media(max-width:640px){th,td{padding:7px;font-size:14px}}
-</style>
+button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
 </head>
 <body>
 <header>
 <h1>Wärmepumpen · Regelwerksmonitor Österreich</h1>
-<p><b>Arbeitsregister:</b> 20 vorläufige Einträge. Keine laufende Rechtsprüfung. EU, Bund und ausgewählte Länderregelungen – die übrigen Landesvorschriften müssen ergänzt werden.</p>
+<p><b>Arbeitsregister:</b> 20 vorläufige Ausgangseinträge. Keine laufende Rechtsprüfung. EU, Bund und ausgewählte Länderregelungen – die übrigen Landesvorschriften müssen ergänzt werden.</p>
 <input id="q" placeholder="Suche: F-Gase, Schall, Erdsonde …">
 <select id="scope"><option value="">Alle Geltungsbereiche</option></select>
 <select id="cat"><option value="">Alle Kategorien</option></select>
 <select id="prio"><option value="">Alle Prioritäten</option></select>
-<p id="count"></p>
+<button id="addRule" type="button">+ Regelwerk hinzufügen</button><p id="count"></p>
 </header>
 <div class="scroll">
 <table>
@@ -41,7 +41,7 @@ small{color:#516372}
 <tbody id="body"></tbody>
 </table>
 </div>
-<script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Automatische Recherche ist noch nicht verfügbar. Angaben bitte selbst prüfen. Speicherung nur in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -75,6 +75,13 @@ for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){
     $(id).add(new Option(v,v));
 }
 
+const storageKey='regelwerksmonitor-zusaetze-v1';
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
+function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
+$('addRule').addEventListener('click',()=>$('ruleDialog').showModal());
+$('cancelRule').addEventListener('click',()=>$('ruleDialog').close());
+$('ruleForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=k=>String(f.get(k)||'').trim();const url=v('source');if(url&&!url.startsWith('https://')){$('formStatus').textContent='Bitte eine HTTPS-Quellenadresse eingeben.';return;}const r=[v('title'),v('category'),v('priority'),v('scope')||'Prüfung erforderlich',v('date')||'offen',v('application')||'offen',v('status')||'Prüfung erforderlich',url,v('requirements')||'Noch nicht geprüft'];try{localStorage.setItem(storageKey,JSON.stringify(data.slice(20).concat([r])))}catch(err){$('formStatus').textContent='Lokales Speichern fehlgeschlagen.';return;}data.push(r);refreshFilters();draw();e.currentTarget.reset();$('ruleDialog').close();});
+refreshFilters();
 function draw(){
   const q=$('q').value.toLocaleLowerCase('de');
   const scope=$('scope').value;
@@ -102,7 +109,7 @@ function draw(){
         <details>
           <summary>Anforderungen ansehen</summary>
           <p>${esc(r[8])}</p>
-          <a href="${esc(r[7])}" target="_blank" rel="noopener noreferrer">
+          ${r[7] ? `<a href="${esc(r[7])}" target="_blank" rel="noopener noreferrer">
             Primärquelle öffnen ↗
           </a>
         </details>
