@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -79,6 +79,7 @@ const API_BASE='https://waermepumpen-monitor-api.onrender.com';
 $('researchRule').addEventListener('click',async()=>{
  const form=$('ruleForm'), status=$('formStatus');
  const q=form.elements.namedItem('title').value.trim();
+ lastVerifiedCelex=null;$('passages').textContent='';
  if(!q){status.textContent='Bitte zuerst eine Kurzbezeichnung eingeben.';return;}
  const button=$('researchRule');button.disabled=true;status.textContent='CELLAR-Recherche läuft …';
  try{
@@ -88,6 +89,7 @@ $('researchRule').addEventListener('click',async()=>{
   const verified=result.treffer.find(t=>t.identitaet_bestaetigt&&t.metadaten&&t.metadaten.titel_kandidat);
   if(!verified){status.textContent='Quelle gefunden, aber Identität/Titel noch nicht bestätigt. Keine automatische Übernahme.';return;}
   const field=name=>form.elements.namedItem(name);
+  lastVerifiedCelex=verified.celex;
   field('title').value=verified.metadaten.titel_kandidat;
   field('category').value=verified.kategorie;
   field('scope').value='EU / Österreich';
@@ -98,11 +100,22 @@ $('researchRule').addEventListener('click',async()=>{
  }catch(error){status.textContent='Recherche derzeit nicht erreichbar. Bitte Verbindung prüfen.';}
  finally{button.disabled=false;}
 });
+let lastVerifiedCelex=null;
+$('findPassages').addEventListener('click',async()=>{
+ const out=$('passages');out.textContent='Textstellen werden abgerufen …';
+ if(!lastVerifiedCelex){out.textContent='Bitte zuerst eine EU-Regelwerksnummer automatisch recherchieren.';return;}
+ try{
+  const r=await fetch(API_BASE+'/api/textstellen?celex='+encodeURIComponent(lastVerifiedCelex));
+  const data=await r.json();
+  if(!r.ok||!Array.isArray(data.textstellen)){out.textContent=data.hinweis||'Keine Textstellen verfügbar.';return;}
+  out.textContent='Ungeprüfte Fundstellen, keine bestätigten Anforderungen:\n\n'+data.textstellen.map((x,i)=>(i+1)+'. '+x.text).join('\n\n');
+ }catch(e){out.textContent='Abruf nicht möglich. Bitte später erneut prüfen.';}
+});
 const storageKey='regelwerksmonitor-zusaetze-v1';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
 $('addRule').addEventListener('click',()=>$('ruleDialog').showModal());
-$('cancelRule').addEventListener('click',()=>$('ruleDialog').close());
+$('cancelRule').addEventListener('click',()=>{lastVerifiedCelex=null;$('ruleDialog').close();});
 $('ruleForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=k=>String(f.get(k)||'').trim();const url=v('source');if(url&&!url.startsWith('https://')){$('formStatus').textContent='Bitte eine HTTPS-Quellenadresse eingeben.';return;}const r=[v('title'),v('category'),v('priority'),v('scope')||'Prüfung erforderlich',v('date')||'offen',v('application')||'offen',v('status')||'Prüfung erforderlich',url,v('requirements')||'Noch nicht geprüft'];try{localStorage.setItem(storageKey,JSON.stringify(data.slice(20).concat([r])))}catch(err){$('formStatus').textContent='Lokales Speichern fehlgeschlagen.';return;}data.push(r);refreshFilters();draw();e.currentTarget.reset();$('ruleDialog').close();});
 refreshFilters();
 function draw(){

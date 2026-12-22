@@ -151,5 +151,41 @@ def recherche():
     return jsonify(status="quellen_vorschlag", treffer=hits, pruefung_erforderlich=True,
                    hinweis="Nur Quellen- und Metadatenvorschlag. Titel, Ausgabe, Rechtsstand, Anwendungsfristen und technische Anforderungen sind nicht abschließend geprüft. Keine automatische Übernahme.")
 
+
+@app.get("/api/textstellen")
+def textstellen():
+    """Read-only candidate passages from official CELLAR XHTML. No legal conclusions."""
+    from bs4 import BeautifulSoup
+    celex=(request.args.get("celex") or "").strip().upper()
+    if not re.fullmatch(r"3(?:19|20)\d{2}[RL]\d{4}", celex):
+        return jsonify(error="CELEX-Format nicht unterstützt"), 400
+    try:
+        resp=requests.get(CELLAR+celex,headers={
+            "Accept":"application/xhtml+xml", "Accept-Language":"deu",
+            "User-Agent":"Regelwerksmonitor-Test/1.0"},timeout=25)
+        resp.raise_for_status()
+        if len(resp.content)>6_000_000:
+            return jsonify(status="zu_gross",hinweis="Dokument zu groß für diesen Test."),413
+        content_type=resp.headers.get("Content-Type","").lower()
+        if "html" not in content_type and "xml" not in content_type:
+            return jsonify(status="format_nicht_unterstuetzt",content_type=content_type),422
+        soup=BeautifulSoup(resp.content,"html.parser")
+        for el in soup(["script","style","nav","footer"]):el.decompose()
+        paragraphs=[]
+        for el in soup.find_all(["p","li"]):
+            text=" ".join(el.get_text(" ",strip=True).split())
+            if 55<=len(text)<=1500 and any(k in text.lower() for k in
+                ("wärmepump", "kältemittel", "treibhausgas", "in kraft", "gilt ab", "anhang iv", "verbot", "gwp")):
+                if text not in paragraphs:paragraphs.append(text[:750])
+            if len(paragraphs)>=12:break
+        if not paragraphs:
+            return jsonify(status="keine_textstellen",hinweis="XHTML abgerufen, aber keine geeigneten Textstellen erkannt. Keine Anforderungen abgeleitet.",content_type=content_type),422
+        return jsonify(status="textstellen_vorschlag",celex=celex,quelle=CELLAR+celex,
+            textstellen=[{"text":p,"pruefung_erforderlich":True} for p in paragraphs],
+            hinweis="Ungeprüfte Textauszüge, keine rechtliche Bewertung. Artikel-/Anhangzuordnung, Fristen und Anwendbarkeit müssen anhand der amtlichen Fassung geprüft werden.")
+    except requests.RequestException as exc:
+        app.logger.warning("CELLAR XHTML Abruf %s: %s",celex,type(exc).__name__)
+        return jsonify(status="nicht_verfuegbar",hinweis="XHTML derzeit nicht abrufbar; keine Angaben übernommen."),502
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
