@@ -224,5 +224,63 @@ def fundstellen():
         app.logger.warning("CELLAR Fundstellenabruf %s: %s",celex,type(exc).__name__)
         return jsonify(status="nicht_verfuegbar",hinweis="Dokument derzeit nicht abrufbar."),502
 
+
+@app.get("/api/anforderungskandidaten")
+def anforderungskandidaten():
+    """Heuristic, source-linked text candidates; never assert legal applicability."""
+    from bs4 import BeautifulSoup
+    celex=(request.args.get("celex") or "").strip().upper()
+    if not re.fullmatch(r"3(?:19|20)\d{2}[RL]\d{4}", celex):
+        return jsonify(error="CELEX-Format nicht unterstützt"),400
+    try:
+        resp=requests.get(CELLAR+celex,headers={
+            "Accept":"application/xhtml+xml", "Accept-Language":"deu",
+            "User-Agent":"Regelwerksmonitor-Test/1.1"},timeout=25)
+        resp.raise_for_status()
+        if len(resp.content)>6_000_000:
+            return jsonify(status="zu_gross",hinweis="Antwort zu groß"),413
+        ctype=resp.headers.get("Content-Type","").lower()
+        if not any(x in ctype for x in ("html","xml")):
+            return jsonify(status="format_nicht_unterstuetzt",hinweis="Kein auswertbarer XHTML-Rechtstext"),422
+        soup=BeautifulSoup(resp.content,"html.parser")
+        for el in soup(["script","style","nav","footer"]):el.decompose()
+        lines=[" ".join(t.split()) for t in soup.stripped_strings]
+        lines=[t for t in lines if t and len(t)<4000]
+        # Exact section headings only. Do not mistake mentions in the preamble for articles.
+        headings=[("Artikel 5",r"^Artikel\s+5$"),("Artikel 10",r"^Artikel\s+10$"),
+                  ("Artikel 11",r"^Artikel\s+11$"),("Anhang IV",r"^Anhang\s+IV$")]
+        candidates=[]
+        for section,pattern in headings:
+            matches=[i for i,t in enumerate(lines) if re.fullmatch(pattern,t,re.I)]
+            if not matches:continue
+            # Multiple heading matches may occur; use first and label heuristic.
+            start=matches[0]
+            collected=[]
+            for text in lines[start+1:start+220]:
+                if re.fullmatch(r"(?:Artikel\s+\d+[a-z]?|Anhang\s+[IVX]+)",text,re.I):break
+                if len(text)>=50:collected.append(text)
+                if len(collected)>=65:break
+            for text in collected:
+                lower=text.lower()
+                relevant=any(word in lower for word in (
+                    "wärmepump", "kältemittel", "fluoriert", "dichtheits", "gwp", "treibhauspotential",
+                    "treibhauspotenzial", "zertifizier", "inverkehrbring", "verbot", "ab dem", "ab 1."))
+                if not relevant:continue
+                dates=re.findall(r"\b(?:[0-3]?\d[.]\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+20\d{2}|20\d{2})\b",text,re.I)
+                gwp=re.findall(r"(?:GWP|Treibhauspotenzial|Treibhauspotential)[^.;:]{0,75}",text,re.I)
+                category="Wärmepumpen" if "wärmepump" in lower else ("Kältemittel / F-Gase" if any(x in lower for x in ("kältemittel","fluoriert","gwp")) else "Anlagen / Personal")
+                candidates.append({"fundstelle":section,"betroffen":category,
+                    "textauszug":text[:850],"datumsnennungen":list(dict.fromkeys(dates))[:6],
+                    "gwp_textstellen":list(dict.fromkeys(gwp))[:3],
+                    "quelle":CELLAR+celex,"status":"Ungeprüfter Textkandidat"})
+                if len(candidates)>=36:break
+            if len(candidates)>=36:break
+        return jsonify(status="kandidaten" if candidates else "keine_kandidaten",
+            celex=celex,quelle=CELLAR+celex,kandidaten=candidates,
+            hinweis="Heuristische Textsuche. Datumszahlen können historische Jahresangaben sein; GWP-Textstellen sind keine bestätigten Grenzwerte. Fundstellen und Anwendbarkeit anhand der amtlichen Fassung prüfen.")
+    except requests.RequestException as exc:
+        app.logger.warning("CELLAR Kandidatenabruf %s: %s",celex,type(exc).__name__)
+        return jsonify(status="nicht_verfuegbar",hinweis="CELLAR-Rechtstext derzeit nicht abrufbar."),502
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
