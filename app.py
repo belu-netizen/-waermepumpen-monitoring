@@ -21,6 +21,6 @@ def test():
 
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
         return jsonify({
-            "error": "JSON-D
+            "error": "JSON-Daten erwartet"
+        }), 400
