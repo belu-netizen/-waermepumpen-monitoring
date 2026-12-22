@@ -347,7 +347,6 @@ def ris_recherche():
     if isinstance(refs, dict):
         refs = [refs]
     hits = []
-    seen_laws = set()
     for item in refs[:10] if isinstance(refs, list) else []:
         if not isinstance(item, dict):
             continue
@@ -364,19 +363,70 @@ def ris_recherche():
             continue
         if not isinstance(url, str) or not url.startswith("https://") or not (url.startswith("https://www.ris.bka.gv.at/") or url.startswith("https://ris.bka.gv.at/") or url.startswith("https://ogd.ris.bka.gv.at/")):
             url = "https://www.ris.bka.gv.at/"
-        # A consolidated law appears as the base norm and multiple paragraph documents.
-        # Group them by legal title and ELI stem; retain the first official document.
-        stem = re.sub(r"/P[^/]+/[^/]+$", "", url, flags=re.I)
-        group_key = (title.casefold().strip(), stem)
-        if group_key in seen_laws:
-            continue
-        seen_laws.add(group_key)
         hits.append({"bezeichnung": title[:400], "kategorie": "Bundesrecht" if scope == "bund" else "Landesrecht",
                      "quelle": url, "metadaten": {"titel_kandidat": title[:400]},
                      "identitaet_bestaetigt": False, "pruefung_erforderlich": True})
     return jsonify(status="ris_quellenvorschlaege", treffer=hits, abgerufen_am=datetime.now(timezone.utc).date().isoformat(),
                    quelle="RIS OGD API v2.6 (Bundeskanzleramt), CC BY 4.0",
                    hinweis="Ungeprüfte RIS-Suchtreffer. Geltende Fassung, Landeszuordnung, Inkrafttreten und technische Anforderungen anhand der amtlichen Quelle prüfen.")
+
+
+@app.get("/api/ris-anforderungen")
+def ris_anforderungen():
+    """Read-only RIS paragraph candidate extraction. No claims about legal applicability."""
+    from bs4 import BeautifulSoup
+    from urllib.parse import urlparse
+    q = (request.args.get("q") or "").strip()
+    scope = (request.args.get("bereich") or "bund").strip().lower()
+    if not 3 <= len(q) <= 100 or scope not in ("bund", "land"):
+        return jsonify(error="Ungültige Suche"), 400
+    endpoint = "Bundesrecht" if scope == "bund" else "Landesrecht"
+    params = {"Applikation": "BrKons" if scope == "bund" else "LrKons", "Titel": q,
+              "DokumenteProSeite": "Ten", "Seitennummer": 1}
+    try:
+        response = requests.get(RIS_API + "/" + endpoint, params=params,
+                                headers={"Accept": "application/json", "User-Agent": "Waermepumpen-Regelwerksmonitor/1.1"}, timeout=20)
+        response.raise_for_status()
+        if len(response.content) > 2_000_000:
+            return jsonify(error="RIS-Antwort zu groß"), 413
+        obj = response.json()
+        refs = obj.get("OgdSearchResult", {}).get("OgdDocumentResults", {}).get("OgdDocumentReference", [])
+        if isinstance(refs, dict): refs = [refs]
+        candidates = []
+        # Use the first paragraph-level HTML document with a matching legal title.
+        for ref in refs[:10]:
+            meta = ref.get("Data", {}).get("Metadaten", {})
+            legal = meta.get("Bundesrecht" if scope == "bund" else "Landesrecht", {})
+            title = legal.get("Kurztitel") or legal.get("Titel") or ""
+            if not title or q.casefold() not in title.casefold(): continue
+            content = ref.get("Data", {}).get("Dokumentliste", {}).get("ContentReference", {})
+            if isinstance(content, list): content = content[0] if content else {}
+            urls = content.get("Urls", {}).get("ContentUrl", [])
+            if isinstance(urls, dict): urls = [urls]
+            html_url = next((u.get("Url") for u in urls if isinstance(u, dict) and str(u.get("DataType", "")).lower()=="html"), None)
+            if not html_url or urlparse(html_url).hostname not in ("www.ris.bka.gv.at", "ris.bka.gv.at", "ogd.ris.bka.gv.at") or not html_url.startswith("https://"): continue
+            # Only one document request per interaction, to avoid excessive RIS load.
+            import time
+            time.sleep(2)
+            doc = requests.get(html_url, timeout=20, headers={"User-Agent":"Waermepumpen-Regelwerksmonitor/1.1"})
+            doc.raise_for_status()
+            if len(doc.content) > 1_500_000: return jsonify(error="Rechtstext zu groß"), 413
+            soup = BeautifulSoup(doc.content, "html.parser")
+            for el in soup(["script", "style", "nav", "footer"]): el.decompose()
+            source = legal.get("Eli") or meta.get("Allgemein", {}).get("DokumentUrl") or html_url
+            terms = ("wärmepump", "kälteanlage", "kältemittel", "aufstell", "prüfung", "sicherheit", "schall", "betrieb", "dichtheit")
+            for p in soup.find_all(["p", "li"]):
+                text = " ".join(p.get_text(" ", strip=True).split())
+                if 60 <= len(text) <= 1600 and any(k in text.casefold() for k in terms):
+                    candidates.append({"fundstelle": title, "textauszug": text[:900], "quelle": source,
+                                       "status": "Ungeprüfter Textkandidat"})
+                if len(candidates) >= 8: break
+            break
+        return jsonify(status="kandidaten" if candidates else "keine_kandidaten", kandidaten=candidates,
+                       hinweis="Nur Auszüge eines RIS-Dokuments, keine vollständige Prüfung aller Paragrafen. Rechtsstand, Ausnahmen und Anwendbarkeit fachlich prüfen.")
+    except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+        app.logger.warning("RIS Anforderungen: %s", type(exc).__name__)
+        return jsonify(status="abruf_fehler", hinweis="RIS-Dokument nicht auswertbar; keine Anforderungen übernommen."), 502
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
