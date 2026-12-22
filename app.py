@@ -187,5 +187,42 @@ def textstellen():
         app.logger.warning("CELLAR XHTML Abruf %s: %s",celex,type(exc).__name__)
         return jsonify(status="nicht_verfuegbar",hinweis="XHTML derzeit nicht abrufbar; keine Angaben übernommen."),502
 
+
+@app.get("/api/fundstellen")
+def fundstellen():
+    """Experimental heading-based excerpts; no automatic legal classification."""
+    from bs4 import BeautifulSoup
+    celex=(request.args.get("celex") or "").strip().upper()
+    if not re.fullmatch(r"3(?:19|20)\d{2}[RL]\d{4}",celex):
+        return jsonify(error="CELEX-Format nicht unterstützt"),400
+    try:
+        resp=requests.get(CELLAR+celex,headers={"Accept":"application/xhtml+xml","Accept-Language":"deu","User-Agent":"Regelwerksmonitor-Test/1.0"},timeout=25)
+        resp.raise_for_status()
+        if len(resp.content)>6_000_000:
+            return jsonify(status="zu_gross"),413
+        soup=BeautifulSoup(resp.content,"html.parser")
+        for el in soup(["script","style","nav","footer"]):el.decompose()
+        # Text nodes rather than naive keyword paragraphs, to locate section headings.
+        lines=[" ".join(x.split()) for x in soup.stripped_strings]
+        lines=[x for x in lines if x and len(x)<2500]
+        targets=[("Artikel 5",r"^Artikel\s+5$"),("Artikel 10",r"^Artikel\s+10$"),("Artikel 11",r"^Artikel\s+11$"),("Anhang IV",r"^Anhang\s+IV$")]
+        results=[]
+        for label,pattern in targets:
+            matches=[i for i,t in enumerate(lines) if re.match(pattern,t,re.I)]
+            if not matches:continue
+            i=matches[0]
+            excerpts=[]
+            for item in lines[i+1:i+35]:
+                if re.match(r"^(Artikel\s+\d+|Anhang\s+[IVX]+)$",item,re.I):break
+                if len(item)>45:excerpts.append(item[:550])
+                if len(excerpts)>=3:break
+            results.append({"fundstelle":label,"textauszuege":excerpts,"status":"ungepruefter_fundstellenkandidat"})
+        return jsonify(status="fundstellen_vorschlag" if results else "keine_fundstellen",celex=celex,
+            quelle=CELLAR+celex,fundstellen=results,
+            hinweis="Heuristische Abschnittserkennung. Auszüge können Erwägungsgründe oder unvollständige Abschnitte enthalten. Keine verifizierten Pflichten, Fristen oder Grenzwerte; Originalfassung prüfen.")
+    except requests.RequestException as exc:
+        app.logger.warning("CELLAR Fundstellenabruf %s: %s",celex,type(exc).__name__)
+        return jsonify(status="nicht_verfuegbar",hinweis="Dokument derzeit nicht abrufbar."),502
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
