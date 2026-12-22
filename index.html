@@ -28,7 +28,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <select id="scope"><option value="">Alle Geltungsbereiche</option></select>
 <select id="cat"><option value="">Alle Kategorien</option></select>
 <select id="prio"><option value="">Alle Prioritäten</option></select>
-<button id="addRule" type="button">+ Regelwerk hinzufügen</button> <button id="checkBackend" type="button">Backend-Verbindung prüfen</button><p id="apiStatus" role="status" aria-live="polite"></p><p id="count"></p>
+<button id="addRule" type="button">+ Regelwerk hinzufügen</button><p id="count"></p>
 </header>
 <div class="scroll">
 <table>
@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Automatische Recherche ist noch nicht verfügbar. Angaben bitte selbst prüfen. Speicherung nur in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -75,19 +75,28 @@ for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){
     $(id).add(new Option(v,v));
 }
 
-const API_BASE = 'https://waermepumpen-monitor-api.onrender.com';
-$('checkBackend').addEventListener('click', async () => {
-  const status=$('apiStatus');
-  status.textContent='Verbindung wird geprüft …';
-  try {
-    const response=await fetch(API_BASE+'/api/test', {method:'GET',cache:'no-store'});
-    if(!response.ok) throw new Error('HTTP '+response.status);
-    const result=await response.json();
-    if(result.status!=='bereit') throw new Error('Unerwartete Antwort');
-    status.textContent='Backend erreichbar. Test-Schnittstelle bereit.';
-  } catch(error) {
-    status.textContent='Verbindung nicht bestätigt ('+error.message+'). Bitte CORS-Konfiguration und API-Adresse prüfen.';
-  }
+const API_BASE='https://waermepumpen-monitor-api.onrender.com';
+$('researchRule').addEventListener('click',async()=>{
+ const form=$('ruleForm'), status=$('formStatus');
+ const q=form.elements.namedItem('title').value.trim();
+ if(!q){status.textContent='Bitte zuerst eine Kurzbezeichnung eingeben.';return;}
+ const button=$('researchRule');button.disabled=true;status.textContent='CELLAR-Recherche läuft …';
+ try{
+  const response=await fetch(API_BASE+'/api/recherche?q='+encodeURIComponent(q));
+  const result=await response.json();
+  if(!response.ok || !Array.isArray(result.treffer) || !result.treffer.length){status.textContent=result.hinweis||'Keine verifizierbaren Quellen gefunden.';return;}
+  const verified=result.treffer.find(t=>t.identitaet_bestaetigt&&t.metadaten&&t.metadaten.titel_kandidat);
+  if(!verified){status.textContent='Quelle gefunden, aber Identität/Titel noch nicht bestätigt. Keine automatische Übernahme.';return;}
+  const field=name=>form.elements.namedItem(name);
+  field('title').value=verified.metadaten.titel_kandidat;
+  field('category').value=verified.kategorie;
+  field('scope').value='EU / Österreich';
+  field('source').value=verified.quelle;
+  field('status').value='Fachliche Prüfung erforderlich';
+  field('date').value='';field('application').value='';field('requirements').value='';
+  status.textContent='Titel und offizielle Quelle übernommen. Bitte Datum, Fristen, Anforderungen und Relevanz fachlich prüfen, bevor du speicherst. Speicherung derzeit nur in diesem Browser.';
+ }catch(error){status.textContent='Recherche derzeit nicht erreichbar. Bitte Verbindung prüfen.';}
+ finally{button.disabled=false;}
 });
 const storageKey='regelwerksmonitor-zusaetze-v1';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
