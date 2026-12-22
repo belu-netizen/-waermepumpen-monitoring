@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wärmepumpen-Regelwerksmonitor Österreich</title>
+<style>
+body{font:16px system-ui,Arial;max-width:1050px;margin:auto;padding:22px;background:#f1f5fa;color:#132536}
+h1{color:#235988}
+header{background:white;padding:20px;border-radius:12px;margin-bottom:12px}
+input,select{font:inherit;padding:10px;margin:5px;border:1px solid #aac;border-radius:7px;max-width:100%}
+table{border-collapse:collapse;width:100%;background:white}
+th,td{padding:10px;text-align:left;border-bottom:1px solid #dce5eb;vertical-align:top}
+th{background:#dceaf6}
+details{max-width:400px}
+summary{color:#24639f;cursor:pointer;font-weight:bold}
+a{color:#075a9a}
+small{color:#516372}
+.scroll{overflow-x:auto}
+@media(max-width:640px){th,td{padding:7px;font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Wärmepumpen · Regelwerksmonitor Österreich</h1>
+<p><b>Arbeitsregister:</b> 20 vorläufige Einträge. Keine laufende Rechtsprüfung. EU, Bund und ausgewählte Länderregelungen – die übrigen Landesvorschriften müssen ergänzt werden.</p>
+<input id="q" placeholder="Suche: F-Gase, Schall, Erdsonde …">
+<select id="scope"><option value="">Alle Geltungsbereiche</option></select>
+<select id="cat"><option value="">Alle Kategorien</option></select>
+<select id="prio"><option value="">Alle Prioritäten</option></select>
+<p id="count"></p>
+</header>
+<div class="scroll">
+<table>
+<thead><tr>
+<th>Regelwerk</th>
+<th>Kategorie / Wichtigkeit</th>
+<th>Geltung</th>
+<th>Anforderungen und Quelle</th>
+</tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+<script>
+const data=[
+["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
+["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
+["EU-Durchführungsverordnung 2026/1444","EU-Durchführungsverordnung","Hoch","EU / Österreich","03.07.2026","23.07.2026","Geltend laut Vorrecherche","https://eur-lex.europa.eu/eli/reg_impl/2026/1444/oj","Hebt frühere Regelungen zu Dichtheitskontrollen auf; nicht als neue Prüfmethodenvorgabe interpretieren. Geltendes Prüfregime anhand aktueller Vorschriften verifizieren."],
+["EU-Durchführungsverordnung 2026/2486","EU-Durchführungsverordnung","Hoch","EU / Österreich","11.11.2026","2027 befristet","Befristete Ausnahme laut Vorrecherche","https://eur-lex.europa.eu/eli/reg_impl/2026/2486/oj","Befristete Ausnahme vom GWP-Inverkehrbringensverbot nur für exakt definierte innenaufgestellte Wärmepumpen; Gerätedefinition und Kennzeichnung prüfen."],
+["EPBD 2024/1275","EU-Richtlinie","Hoch","EU / Österreich","08.05.2024","Nationale Umsetzung prüfen","Umsetzungsrichtlinie","https://eur-lex.europa.eu/eli/dir/2024/1275/oj","Gebäudeenergieeffizienz und Dekarbonisierung des Gebäudebestands; konkrete Anforderungen an Wärmepumpen ergeben sich aus nationaler bzw. landesrechtlicher Umsetzung."],
+["EU-Ökodesign-Verordnung 813/2013","EU-Verordnung","Hoch","EU / Österreich","offen","laufende Anforderungen","Geltungsstand prüfen","https://eur-lex.europa.eu/eli/reg/2013/813/oj","Bei erfassten Raum- bzw. Kombiheizgeräten Effizienz, produktbezogene Schallleistung und Produktinformationen nach Anwendungsbereich prüfen."],
+["EU-Kennzeichnung 2024/2174","EU-Durchführungsverordnung","Mittel","EU / Österreich","offen","offen","Geltungsstand prüfen","https://eur-lex.europa.eu/eli/reg_impl/2024/2174/oj","Kennzeichnungsanforderungen für relevante fluorierte Treibhausgase; Kältemittelbezeichnung, Mengen, GWP und ggf. besondere Hinweise prüfen."],
+["EABG, BGBl. I Nr. 47/2026","Bundesgesetz","Hoch","Österreich Bund","01.07.2026","Teilweise 02.07.2026 / 01.01.2027","Gestaffeltes Inkrafttreten","https://www.ris.bka.gv.at/","Anlagen- und Verfahrenskategorien sowie Freistellungsbedingungen nach Anhang und § 14 prüfen; bei Luft-Wärmepumpen Schall, bei Erdsonden Wasserschutz und Sondentiefe beachten."],
+["Wasserrechtsgesetz 1959","Bundesgesetz","Hoch","Österreich Bund","offen","laufende Anwendung","Geltend; Einzelfall zwingend","https://www.ris.bka.gv.at/","Bei Grundwasserentnahme und -rückgabe sowie bestimmten Erdwärmeanlagen wasserrechtliche Bewilligungs- oder Meldepflicht, Schutzgebiete und Auflagen prüfen."],
+["Kälteanlagenverordnung","Bundesverordnung","Hoch","Österreich Bund","offen","laufende Anwendung","Geltend; Anwendungsbereich prüfen","https://www.ris.bka.gv.at/","Sicherheits- und Betriebsvorgaben für erfasste Kälte- und Wärmepumpenanlagen; Anlagenart und Kältemittel für Geltungsbereich prüfen."],
+["Elektroaltgeräteverordnung (EAG-VO)","Bundesverordnung","Mittel","Österreich Bund","offen","laufende Anwendung / Novellen prüfen","Geltend; Novellen prüfen","https://www.ris.bka.gv.at/","Hersteller-/Vertreiberpflichten sowie getrennte Sammlung, Rücknahme und Behandlung von Elektroaltgeräten prüfen, sofern Wärmepumpe erfasst."],
+["OIB-Richtlinie 6 (Ausgabe 2025)","OIB-Richtlinie","Hoch","Österreich / Bundesländer","09.2025","Landesübernahme unterschiedlich","Nur bei Übernahme verbindlich","https://www.oib.or.at/","Gebäude-Energieeinsparung und Wärmeschutz im landesrechtlich übernommenen Ausgabestand; konkrete Anlagen- und Nachweispflichten abhängig von Landesrecht."],
+["OIB-Richtlinie 5","OIB-Richtlinie","Mittel","Österreich / Bundesländer","offen","Landesübernahme unterschiedlich","Nur bei Übernahme verbindlich","https://www.oib.or.at/","Schallschutzanforderungen im baurechtlich übernommenen Stand; standortbezogene Immissionen darüber hinaus nach Landesvorschriften prüfen."],
+["NÖ Bauordnung 2014","Landesgesetz","Hoch","Niederösterreich","offen","Novellen und Übergang prüfen","Geltend; Einzelfall prüfen","https://www.ris.bka.gv.at/Landesrecht/","Bewilligungs- und Meldefreiheit bestimmter Wärmepumpen nach § 17 Z 7 und Ausnahmen an Aufstellungsort und Anlagenleistung prüfen."],
+["Salzburger Baupolizeigesetz","Landesgesetz","Hoch","Salzburg","offen","geltende Fassung prüfen","Geltend; Einzelfall prüfen","https://www.ris.bka.gv.at/Landesrecht/","Anzeigebestimmungen nach § 3a und gebietsbezogene Schallanforderungen bei Außenaufstellung prüfen."],
+["Vorarlberg: Verordnung über freie Bauvorhaben","Landesverordnung","Hoch","Vorarlberg","12.06.2026","13.06.2026","Geltend laut Vorrecherche","https://www.ris.bka.gv.at/eli/lgbl/VO/2026/30/P3/LVB40045745","Luftwärmepumpen-Freistellung nur innerhalb der Leistungsgrenze, Abstands- und Schallbedingungen sowie bei Schwingungsisolierung; Eckaufstellung gesondert prüfen."],
+["Burgenländische Heizungs- und Klimaanlagenverordnung","Landesverordnung","Hoch","Burgenland","2019","geltende Fassung prüfen","Geltend; Einzelfall prüfen","https://www.ris.bka.gv.at/Landesrecht/","Schallanforderungen abhängig von Widmung und Tag/Abend/Nacht nach § 24c prüfen."],
+["Wiener Heizungs- und Klimaanlagengesetz","Landesgesetz","Hoch","Wien","offen","geltende Fassung prüfen","Geltend; Einzelfall prüfen","https://www.ris.bka.gv.at/Landesrecht/","Inspektions- und Betreiberpflichten für erfasste größere Heizungs- und Klimaanlagen; Leistungsgrenzen und Fristen in geltender Fassung prüfen."],
+["ÖNORM EN 378","Technische Norm","Mittel","Österreich","Ausgabe offen","Bezugnahme prüfen","Grundsätzlich freiwillige Norm","https://www.austrian-standards.at/","Sicherheit von Kälteanlagen und Wärmepumpen, Kältemittelwahl, Aufstellung, Prüfung, Instandhaltung; verbindlichen Verweis und aktuelle Ausgabe prüfen."],
+["OVE E 8101","Technische Norm","Mittel","Österreich","10.2025 (Vorrecherche)","Bezugnahme prüfen","Norm; Verbindlichkeit prüfen","https://www.ove.at/","Sichere elektrische Niederspannungsinstallation, Schutz- und Prüfmaßnahmen; jeweils gültige Ausgabe und rechtliche/vertragliche Bezugnahme prüfen."]
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
+for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){
+  for(const v of [...new Set(data.map(r=>r[i]))].sort())
+    $(id).add(new Option(v,v));
+}
+
+function draw(){
+  const q=$('q').value.toLocaleLowerCase('de');
+  const scope=$('scope').value;
+  const cat=$('cat').value;
+  const prio=$('prio').value;
+
+  const filtered=data.filter(r=>
+    (!scope||r[3]===scope)&&
+    (!cat||r[1]===cat)&&
+    (!prio||r[2]===prio)&&
+    r.join(' ').toLocaleLowerCase('de').includes(q)
+  );
+
+  $('count').textContent=filtered.length+' von '+data.length+' Einträgen';
+
+  $('body').innerHTML=filtered.map(r=>`
+    <tr>
+      <td><b>${esc(r[0])}</b><br>
+        <small>Kundmachung: ${esc(r[4])}<br>
+        Anwendung: ${esc(r[5])}</small>
+      </td>
+      <td>${esc(r[1])}<br><b>${esc(r[2])}</b></td>
+      <td>${esc(r[3])}<br><small>${esc(r[6])}</small></td>
+      <td>
+        <details>
+          <summary>Anforderungen ansehen</summary>
+          <p>${esc(r[8])}</p>
+          <a href="${esc(r[7])}" target="_blank" rel="noopener noreferrer">
+            Primärquelle öffnen ↗
+          </a>
+        </details>
+      </td>
+    </tr>
+  `).join('')||'<tr><td colspan="4">Keine Treffer</td></tr>';
+}
+
+for(const id of ['q','scope','cat','prio'])
+  $(id).addEventListener('input',draw);
+
+draw();
+</script>
+</body>
+</html>
