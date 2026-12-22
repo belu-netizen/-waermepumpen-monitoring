@@ -315,5 +315,60 @@ def anhang_iv_tabellen():
         app.logger.warning("CELLAR Anhang-IV-Tabellen %s: %s",celex,type(exc).__name__)
         return jsonify(status="nicht_verfuegbar",hinweis="CELLAR momentan nicht abrufbar"),502
 
+
+# RIS OGD v2.6: read-only search of public Austrian legislation.
+RIS_API = "https://data.bka.gv.at/ris/api/v2.6"
+
+@app.get("/api/ris-recherche")
+def ris_recherche():
+    """Return source-linked candidates, never automatically assert current legal status."""
+    q = (request.args.get("q") or "").strip()
+    scope = (request.args.get("bereich") or "bund").strip().lower()
+    if not (3 <= len(q) <= 100) or any(ord(c) < 32 for c in q):
+        return jsonify(error="Bitte einen Suchbegriff mit 3 bis 100 Zeichen eingeben."), 400
+    if scope not in ("bund", "land"):
+        return jsonify(error="bereich muss bund oder land sein"), 400
+    endpoint = "Bundesrecht" if scope == "bund" else "Landesrecht"
+    params = {"Titel": q, "DokumenteProSeite": "Ten", "Seitennummer": 1}
+    try:
+        r = requests.get(RIS_API + "/" + endpoint, params=params,
+                         headers={"Accept": "application/json", "User-Agent": "Waermepumpen-Regelwerksmonitor/1.0 (RIS-Quellenrecherche)"},
+                         timeout=20)
+        r.raise_for_status()
+        if len(r.content) > 2_000_000:
+            return jsonify(status="zu_gross", hinweis="RIS-Antwort zu groß"), 413
+        result = r.json()
+    except (requests.RequestException, ValueError) as exc:
+        app.logger.warning("RIS Suche fehlgeschlagen: %s", type(exc).__name__)
+        return jsonify(status="abruf_fehler", hinweis="RIS derzeit nicht auswertbar. Keine Daten übernommen."), 502
+    root = result.get("OgdSearchResult", {}) if isinstance(result, dict) else {}
+    docs = root.get("OgdDocumentResults", {}) if isinstance(root, dict) else {}
+    refs = docs.get("OgdDocumentReference", []) if isinstance(docs, dict) else []
+    if isinstance(refs, dict):
+        refs = [refs]
+    hits = []
+    for item in refs[:10] if isinstance(refs, list) else []:
+        if not isinstance(item, dict):
+            continue
+        meta = item.get("Data", {}).get("Metadaten", {})
+        legal = meta.get("Bundesrecht" if scope == "bund" else "Landesrecht", {})
+        general = meta.get("Allgemein", {})
+        if not isinstance(legal, dict):
+            legal = {}
+        if not isinstance(general, dict):
+            general = {}
+        title = legal.get("Kurztitel") or legal.get("Titel") or ""
+        url = legal.get("Eli") or general.get("DokumentUrl") or ""
+        if not isinstance(title, str) or not title.strip():
+            continue
+        if not isinstance(url, str) or not url.startswith("https://") or not (url.startswith("https://www.ris.bka.gv.at/") or url.startswith("https://ris.bka.gv.at/")):
+            url = "https://www.ris.bka.gv.at/"
+        hits.append({"bezeichnung": title[:400], "kategorie": "Bundesrecht" if scope == "bund" else "Landesrecht",
+                     "quelle": url, "metadaten": {"titel_kandidat": title[:400]},
+                     "identitaet_bestaetigt": False, "pruefung_erforderlich": True})
+    return jsonify(status="ris_quellenvorschlaege", treffer=hits, abgerufen_am=datetime.now(timezone.utc).date().isoformat(),
+                   quelle="RIS OGD API v2.6 (Bundeskanzleramt), CC BY 4.0",
+                   hinweis="Ungeprüfte RIS-Suchtreffer. Geltende Fassung, Landeszuordnung, Inkrafttreten und technische Anforderungen anhand der amtlichen Quelle prüfen.")
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
