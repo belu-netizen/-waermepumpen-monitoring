@@ -18,7 +18,7 @@ a{color:#075a9a}
 small{color:#516372}
 .scroll{overflow-x:auto}
 @media(max-width:640px){th,td{padding:7px;font-size:14px}}
-button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:8px;padding:6px 10px;background:#f7fbff;color:#132536;font-size:14px}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:3px 0}.candidate-card details:not([open]){font-size:12px}.candidate-card p{margin:6px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
+button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:8px;padding:6px 10px;background:#f7fbff;color:#132536;font-size:14px}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:3px 0}.candidate-card details:not([open]){font-size:12px}.candidate-card p{margin:6px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}.export-fields textarea{width:95%;min-height:45px;resize:vertical}.export-fields label{display:block;margin:9px 0}.export-fields small{display:block}</style>
 </head>
 <body>
 <header>
@@ -41,7 +41,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <tbody id="body"></tbody>
 </table>
 </div>
-<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><script>
+<dialog id="ruleDialog"><h2>Regelwerk hinzufügen</h2><p>Die Recherche liefert zunächst nur geprüfte Quellenidentifikation und Titelvorschläge für EU-Rechtsakte. Alle anderen Angaben bleiben offen. Freigabe und Speicherung nur lokal in diesem Browser.</p><form id="ruleForm"><label>Kurzbezeichnung<input name="title" required></label><label>Geltung<input name="scope" ></label><label>Ausgabe / Kundmachung<input name="date" ></label><label>Anwendung<input name="application" ></label><label>Status<input name="status" ></label><label>Primärquelle<input name="source" ></label><label>Anforderungen<input name="requirements" ></label><label>Kategorie<select name="category"><option>Technische Norm</option><option>EU-Verordnung</option><option>EU-Richtlinie</option><option>Bundesgesetz</option><option>Bundesverordnung</option><option>Landesgesetz</option><option>Landesverordnung</option><option>Sonstiges</option></select></label><label>Priorität<select name="priority"><option>Prüfung erforderlich</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label><p id="formStatus"></p><button type="button" id="researchRule">Automatisch recherchieren</button> <button type="button" id="findPassages">Textstellen anzeigen</button> <button type="button" id="findSections">Artikel und Anhänge prüfen</button> <button type="button" id="extractCandidates">Anforderungen strukturieren</button> <button type="button" id="annexTable">Anhang IV: Tabellen prüfen</button><div id="annexTableView" aria-live="polite" style="max-height:360px;overflow:auto"></div><div id="candidateView" aria-live="polite" style="margin:10px 0;max-height:380px;overflow:auto"></div><div id="passages" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:260px;overflow:auto"></div> <button type="button" id="exportForm">Für SharePoint exportieren</button> <button type="submit">Geprüften Eintrag übernehmen</button> <button type="button" id="cancelRule">Abbrechen</button></form></dialog><dialog id="exportDialog"><h2>Für SharePoint vorbereiten</h2><p>Diese vier Werte in den manuellen Flow „Regelwerksmonitor SharePoint Speicherung“ übernehmen. Keine automatische Übertragung.</p><div id="exportFields" class="export-fields"></div><button type="button" id="downloadExport">JSON herunterladen</button> <button type="button" id="closeExport">Schließen</button><p id="exportHint" role="status"></p></dialog><script>
 const data=[
 ["EU-F-Gase-Verordnung 2024/573","EU-Verordnung","Hoch","EU / Österreich","20.02.2024","11.03.2024; gestaffelte Verbote","Geltend","https://eur-lex.europa.eu/eli/reg/2024/573/oj","Produktverbote gemäß Anhang IV nach Bauart, Leistung und Kältemittel-GWP; Dichtheitskontrollen, Dokumentation, Rückgewinnung und Zertifizierung nach Anwendungsfall."],
 ["EU-Durchführungsverordnung 2024/2215","EU-Durchführungsverordnung","Hoch","EU / Österreich","09.09.2024","29.09.2024","Geltend","https://eur-lex.europa.eu/eli/reg_impl/2024/2215/oj","Zertifizierung und Tätigkeitsberechtigungen für Personal und Betriebe bei Arbeiten mit Kältemitteln; Kategorie passend zur Tätigkeit prüfen."],
@@ -183,6 +183,21 @@ $('findPassages').addEventListener('click',async()=>{
   out.textContent='Ungeprüfte Fundstellen, keine bestätigten Anforderungen:\n\n'+data.textstellen.map((x,i)=>(i+1)+'. '+x.text).join('\n\n');
  }catch(e){out.textContent='Abruf nicht möglich. Bitte später erneut prüfen.';}
 });
+let exportRecord=null;
+function openExport(r){
+ exportRecord={RegelwerkTitel:r[0],Kurzbezeichnung:r[0],Regelwerksart:r[1],Pruefstatus:r[6],Zusatzdaten:{Geltungsbereich:r[3],Ausgabe:r[4],Anwendung:r[5],Primaerquelle:r[7],Anforderungen:r[8]}};
+ const box=$('exportFields');box.replaceChildren();
+ for(const key of ['RegelwerkTitel','Kurzbezeichnung','Regelwerksart','Pruefstatus']){
+  const label=document.createElement('label');label.textContent=key;
+  const t=document.createElement('textarea');t.value=exportRecord[key]||'';t.readOnly=true;
+  const b=document.createElement('button');b.type='button';b.textContent='Kopieren';b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);$('exportHint').textContent=key+' kopiert.';}catch(e){t.select();$('exportHint').textContent='Markiert: Strg+C drücken.';}};
+  label.append(t,b);box.append(label);
+ }
+ $('exportHint').textContent='Keine automatische Übertragung an SharePoint.';$('exportDialog').showModal();
+}
+$('exportForm').onclick=()=>{const f=$('ruleForm').elements;const v=k=>f.namedItem(k).value.trim();if(!v('title')){ $('formStatus').textContent='Kurzbezeichnung fehlt.';return;}openExport([v('title'),v('category'),v('priority'),v('scope'),v('date'),v('application'),v('status'),v('source'),v('requirements')]);};
+$('closeExport').onclick=()=>$('exportDialog').close();
+$('downloadExport').onclick=()=>{const blob=new Blob([JSON.stringify(exportRecord,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='regelwerk-sharepoint-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 const storageKey='regelwerksmonitor-zusaetze-v1';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
@@ -205,7 +220,7 @@ function draw(){
 
   $('count').textContent=filtered.length+' von '+data.length+' Einträgen';
 
-  $('body').innerHTML=filtered.map(r=>`
+  $('body').innerHTML=filtered.map((r,i)=>`
     <tr>
       <td><b>${esc(r[0])}</b><br>
         <small>Kundmachung: ${esc(r[4])}<br>
@@ -214,6 +229,7 @@ function draw(){
       <td>${esc(r[1])}<br><b>${esc(r[2])}</b></td>
       <td>${esc(r[3])}<br><small>${esc(r[6])}</small></td>
       <td>
+        <button type="button" class="rowExport" data-row="${i}">Für SharePoint exportieren</button>
         <details>
           <summary>Anforderungen ansehen</summary>
           <p>${esc(r[8])}</p>
@@ -224,6 +240,7 @@ function draw(){
       </td>
     </tr>
   `).join('')||'<tr><td colspan="4">Keine Treffer</td></tr>';
+  document.querySelectorAll('.rowExport').forEach(b=>b.onclick=()=>openExport(filtered[Number(b.dataset.row)]));
 }
 
 for(const id of ['q','scope','cat','prio'])
