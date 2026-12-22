@@ -45,7 +45,13 @@ def recherche():
         try:
             resp = requests.get(url, timeout=12, headers={"User-Agent": "Regelwerksmonitor-Prototyp/1.0", "Accept-Language": "de"})
             resp.raise_for_status()
-                        app.logger.warning("EUR-Lex Diagnose: HTTP=%s URL=%s CELEX-im-Text=%s", resp.status_code, resp.url, "32024R0573" in resp.text)
+            app.logger.warning(
+                "EUR-Lex Diagnose: HTTP=%s URL=%s CELEX-im-Text=%s",
+                resp.status_code,
+                resp.url,
+                "32024R0573" in resp.text
+            )
+
             soup = BeautifulSoup(resp.text, "html.parser")
             content = soup.get_text(" ", strip=True)
             # Nur dann als Treffer behandeln, wenn CELEX und Typ im Dokument vorkommen.
