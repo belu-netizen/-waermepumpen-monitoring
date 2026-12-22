@@ -247,8 +247,8 @@ def anforderungskandidaten():
         lines=[" ".join(t.split()) for t in soup.stripped_strings]
         lines=[t for t in lines if t and len(t)<4000]
         # Exact section headings only. Do not mistake mentions in the preamble for articles.
-        headings=[("Artikel 5",r"^Artikel\s+5$"),("Artikel 10",r"^Artikel\s+10$"),
-                  ("Artikel 11",r"^Artikel\s+11$"),("Anhang IV",r"^Anhang\s+IV$")]
+        headings=[("Anhang IV",r"^Anhang\s+IV$"),("Artikel 11",r"^Artikel\s+11$"),
+                  ("Artikel 5",r"^Artikel\s+5$"),("Artikel 10",r"^Artikel\s+10$")]
         candidates=[]
         for section,pattern in headings:
             matches=[i for i,t in enumerate(lines) if re.fullmatch(pattern,t,re.I)]
@@ -273,8 +273,8 @@ def anforderungskandidaten():
                     "textauszug":text[:850],"datumsnennungen":list(dict.fromkeys(dates))[:6],
                     "gwp_textstellen":list(dict.fromkeys(gwp))[:3],
                     "quelle":CELLAR+celex,"status":"Ungeprüfter Textkandidat"})
-                if len(candidates)>=36:break
-            if len(candidates)>=36:break
+                if len(candidates)>=60:break
+            if len(candidates)>=60:break
         return jsonify(status="kandidaten" if candidates else "keine_kandidaten",
             celex=celex,quelle=CELLAR+celex,kandidaten=candidates,
             hinweis="Heuristische Textsuche. Datumszahlen können historische Jahresangaben sein; GWP-Textstellen sind keine bestätigten Grenzwerte. Fundstellen und Anwendbarkeit anhand der amtlichen Fassung prüfen.")

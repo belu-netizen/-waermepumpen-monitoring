@@ -18,7 +18,7 @@ a{color:#075a9a}
 small{color:#516372}
 .scroll{overflow-x:auto}
 @media(max-width:640px){th,td{padding:7px;font-size:14px}}
-button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
+button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cursor:pointer}dialog{width:min(90%,600px);border:0;border-radius:12px}dialog label{display:block;margin:8px}.candidate-table{width:100%;font-size:13px}.candidate-table td,.candidate-table th{padding:7px;vertical-align:top}.candidate-table input{width:auto}.candidate-wrap{overflow-x:auto}.candidate-actions{margin:8px 0}.candidate-cards{display:grid;gap:9px}.candidate-card{border:1px solid #bdcede;border-radius:9px;padding:10px;background:#f7fbff;color:#132536}.candidate-heading{display:flex;align-items:center;gap:8px;margin:0}.candidate-card details{max-width:none;margin:7px 0}.candidate-card p{overflow-wrap:anywhere}.candidate-card summary{cursor:pointer}dialog input,dialog select,dialog textarea{display:block;width:95%;padding:7px}</style>
 </head>
 <body>
 <header>
@@ -121,21 +121,23 @@ $('extractCandidates').addEventListener('click',async()=>{
   if(!r.ok||!Array.isArray(data.kandidaten)||!data.kandidaten.length){view.textContent=data.hinweis||'Keine Kandidaten gefunden.';return;}
   candidateRows=data.kandidaten;
   view.replaceChildren();
-  const note=document.createElement('p');note.textContent='Ungeprüfte Textkandidaten. Datumsnennungen sind keine bestätigten Fristen; GWP-Passagen keine bestätigten Grenzwerte.';view.append(note);
-  const wrap=document.createElement('div');wrap.className='candidate-wrap';
-  const table=document.createElement('table');table.className='candidate-table';
-  const head=document.createElement('thead');const hr=document.createElement('tr');
-  for(const h of ['Auswahl','Fundstelle','Betroffen','Textauszug','Datumsnennungen','GWP-Passage','Status']){
-   const th=document.createElement('th');th.textContent=h;hr.append(th);
-  }head.append(hr);table.append(head);
-  const body=document.createElement('tbody');
+  const note=document.createElement('p');note.textContent='Ungeprüfte Textkandidaten, zuerst Anhang IV. Datumsnennungen sind keine bestätigten Fristen; GWP-Passagen keine bestätigten Grenzwerte.';view.append(note);
+  const cards=document.createElement('div');cards.className='candidate-cards';
   candidateRows.forEach((item,i)=>{
-   const tr=document.createElement('tr');
-   const checkCell=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.className='candidate-choice';cb.value=String(i);cb.setAttribute('aria-label','Kandidat '+(i+1)+' auswählen');checkCell.append(cb);tr.append(checkCell);
-   for(const value of [item.fundstelle,item.betroffen,item.textauszug,(item.datumsnennungen||[]).join(', ')||'nicht ermittelt',(item.gwp_textstellen||[]).join(' | ')||'nicht ermittelt',item.status]){
-    const td=document.createElement('td');td.textContent=value;tr.append(td);
-   }body.append(tr);
-  });table.append(body);wrap.append(table);view.append(wrap);
+   const card=document.createElement('section');card.className='candidate-card';
+   const row=document.createElement('label');row.className='candidate-heading';
+   const cb=document.createElement('input');cb.type='checkbox';cb.className='candidate-choice';cb.value=String(i);
+   cb.setAttribute('aria-label','Kandidat '+(i+1)+' auswählen');
+   const name=document.createElement('strong');name.textContent=item.fundstelle+' · '+item.betroffen;
+   row.append(cb,name);card.append(row);
+   const detail=document.createElement('details');
+   const summary=document.createElement('summary');summary.textContent='Textstelle und Prüfangaben anzeigen';detail.append(summary);
+   for(const [title,value] of [['Originalauszug',item.textauszug],['Datumsnennungen',(item.datumsnennungen||[]).join(', ')||'nicht ermittelt'],['GWP-Passagen',(item.gwp_textstellen||[]).join(' | ')||'nicht ermittelt'],['Prüfstatus',item.status]]){
+    const p=document.createElement('p');const b=document.createElement('b');b.textContent=title+': ';p.append(b,document.createTextNode(value));detail.append(p);
+   }
+   const link=document.createElement('a');link.href=item.quelle;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Amtliche Quelle öffnen';detail.append(link);
+   card.append(detail);cards.append(card);
+  });view.append(cards);
   const label=document.createElement('label');const confirm=document.createElement('input');confirm.type='checkbox';confirm.id='candidateConfirm';
   label.append(confirm,document.createTextNode(' Ich habe die ausgewählten Fundstellen anhand der amtlichen Fassung fachlich geprüft.'));view.append(label);
   const apply=document.createElement('button');apply.type='button';apply.textContent='Geprüfte Textstellen in Anforderungen übernehmen';apply.className='candidate-actions';
