@@ -62,6 +62,48 @@ def xml_metadata(payload, celex):
     return result
 
 
+@app.get("/api/cellar-diagnose")
+def cellar_diagnose():
+    """Read-only inspection of public RDF predicates; never return the entire document."""
+    celex = (request.args.get("celex") or "32024R0573").strip().upper()
+    if not re.fullmatch(r"3(?:19|20)\d{2}[RL]\d{4}", celex):
+        return jsonify(error="CELEX-Format nicht unterstützt"), 400
+    try:
+        resp = requests.get(CELLAR + celex, headers={
+            "Accept": "application/rdf+xml", "Accept-Language": "deu",
+            "User-Agent": "Regelwerksmonitor-Test/1.0"}, timeout=20)
+        resp.raise_for_status()
+        if len(resp.content) > 4_000_000:
+            return jsonify(status="zu_gross"), 413
+        root = ET.fromstring(resp.content)
+    except requests.RequestException as exc:
+        app.logger.warning("CELLAR Diagnose Abruffehler: %s", type(exc).__name__)
+        return jsonify(status="abruf_fehler", fehlertyp=type(exc).__name__), 502
+    except ET.ParseError:
+        return jsonify(status="kein_xml", content_type=resp.headers.get("Content-Type", "")), 502
+    fields = {}
+    for el in root.iter():
+        tag = el.tag.rsplit("}", 1)[-1]
+        text = (el.text or "").strip()
+        if text and len(text) <= 500:
+            fields.setdefault(tag, [])
+            if text not in fields[tag] and len(fields[tag]) < 3:
+                fields[tag].append(text)
+        for attr, value in el.attrib.items():
+            key = tag + "/@" + attr.rsplit("}", 1)[-1]
+            if len(value) <= 500:
+                fields.setdefault(key, [])
+                if value not in fields[key] and len(fields[key]) < 3:
+                    fields[key].append(value)
+    # Bound response size and only show likely relevant predicates.
+    keywords = ("celex", "title", "date", "language", "identifier", "resource", "type", "label", "issued", "created", "subject")
+    relevant = {k: v for k, v in fields.items() if any(word in k.lower() for word in keywords)}
+    return jsonify(status="diagnose", celex_angefragt=celex,
+                   content_type=resp.headers.get("Content-Type", ""),
+                   praedikate={k: relevant[k] for k in sorted(relevant)[:35]},
+                   hinweis="Diagnose öffentlich zugänglicher Metadaten; keine Rechtsprüfung und keine Speicherung.")
+
+
 @app.get("/api/recherche")
 def recherche():
     query = (request.args.get("q") or "").strip()
