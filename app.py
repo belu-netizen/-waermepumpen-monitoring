@@ -53,7 +53,7 @@ def recherche():
                 continue
             title = soup.title.get_text(" ", strip=True) if soup.title else ""
             candidates.append({"bezeichnung": f"{category} {year}/{int(number)}", "kategorie": category, "quelle": url, "seitentitel": title[:300], "celex": celex})
-                except (requests.RequestException, ValueError) as exc:
+        except (requests.RequestException, ValueError) as exc:
             app.logger.warning(
                 "EUR-Lex-Abruf fehlgeschlagen: %s | %s",
                 url,
