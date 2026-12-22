@@ -28,7 +28,7 @@ button{padding:10px;background:#235988;color:white;border:0;border-radius:6px;cu
 <select id="scope"><option value="">Alle Geltungsbereiche</option></select>
 <select id="cat"><option value="">Alle Kategorien</option></select>
 <select id="prio"><option value="">Alle Prioritäten</option></select>
-<button id="addRule" type="button">+ Regelwerk hinzufügen</button><p id="count"></p>
+<button id="addRule" type="button">+ Regelwerk hinzufügen</button> <button id="checkBackend" type="button">Backend-Verbindung prüfen</button><p id="apiStatus" role="status" aria-live="polite"></p><p id="count"></p>
 </header>
 <div class="scroll">
 <table>
@@ -75,6 +75,20 @@ for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){
     $(id).add(new Option(v,v));
 }
 
+const API_BASE = 'https://waermepumpen-monitor-api.onrender.com';
+$('checkBackend').addEventListener('click', async () => {
+  const status=$('apiStatus');
+  status.textContent='Verbindung wird geprüft …';
+  try {
+    const response=await fetch(API_BASE+'/api/test', {method:'GET',cache:'no-store'});
+    if(!response.ok) throw new Error('HTTP '+response.status);
+    const result=await response.json();
+    if(result.status!=='bereit') throw new Error('Unerwartete Antwort');
+    status.textContent='Backend erreichbar. Test-Schnittstelle bereit.';
+  } catch(error) {
+    status.textContent='Verbindung nicht bestätigt ('+error.message+'). Bitte CORS-Konfiguration und API-Adresse prüfen.';
+  }
+});
 const storageKey='regelwerksmonitor-zusaetze-v1';
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))for(const r of saved)if(Array.isArray(r)&&r.length===9)data.push(r)}catch(e){console.warn(e)}
 function refreshFilters(){for(const [id,i] of [['scope',3],['cat',1],['prio',2]]){const el=$(id),v=el.value;el.length=1;for(const x of [...new Set(data.map(r=>r[i]))].sort())el.add(new Option(x,x));el.value=v;}}
