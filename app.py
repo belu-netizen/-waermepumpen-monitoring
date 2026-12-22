@@ -329,7 +329,7 @@ def ris_recherche():
     if scope not in ("bund", "land"):
         return jsonify(error="bereich muss bund oder land sein"), 400
     endpoint = "Bundesrecht" if scope == "bund" else "Landesrecht"
-    params = {"Titel": q, "DokumenteProSeite": "Ten", "Seitennummer": 1}
+    params = {"Applikation": "BrKons" if scope == "bund" else "LrKons", "Titel": q, "DokumenteProSeite": "Ten", "Seitennummer": 1}
     try:
         r = requests.get(RIS_API + "/" + endpoint, params=params,
                          headers={"Accept": "application/json", "User-Agent": "Waermepumpen-Regelwerksmonitor/1.0 (RIS-Quellenrecherche)"},
@@ -347,6 +347,7 @@ def ris_recherche():
     if isinstance(refs, dict):
         refs = [refs]
     hits = []
+    seen_laws = set()
     for item in refs[:10] if isinstance(refs, list) else []:
         if not isinstance(item, dict):
             continue
@@ -361,8 +362,15 @@ def ris_recherche():
         url = legal.get("Eli") or general.get("DokumentUrl") or ""
         if not isinstance(title, str) or not title.strip():
             continue
-        if not isinstance(url, str) or not url.startswith("https://") or not (url.startswith("https://www.ris.bka.gv.at/") or url.startswith("https://ris.bka.gv.at/")):
+        if not isinstance(url, str) or not url.startswith("https://") or not (url.startswith("https://www.ris.bka.gv.at/") or url.startswith("https://ris.bka.gv.at/") or url.startswith("https://ogd.ris.bka.gv.at/")):
             url = "https://www.ris.bka.gv.at/"
+        # A consolidated law appears as the base norm and multiple paragraph documents.
+        # Group them by legal title and ELI stem; retain the first official document.
+        stem = re.sub(r"/P[^/]+/[^/]+$", "", url, flags=re.I)
+        group_key = (title.casefold().strip(), stem)
+        if group_key in seen_laws:
+            continue
+        seen_laws.add(group_key)
         hits.append({"bezeichnung": title[:400], "kategorie": "Bundesrecht" if scope == "bund" else "Landesrecht",
                      "quelle": url, "metadaten": {"titel_kandidat": title[:400]},
                      "identitaet_bestaetigt": False, "pruefung_erforderlich": True})
