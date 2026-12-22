@@ -1,12 +1,16 @@
-"""Regelwerksmonitor: Test-API und erste EUR-Lex-Quellenrecherche."""
+"""Wärmepumpen-Regelwerksmonitor: öffentliche CELLAR-Quellenprüfung (Prototyp)."""
+import logging
 import os
 import re
-from flask import Flask, jsonify, request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
 import requests
-from bs4 import BeautifulSoup
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 FRONTEND = "https://waermepumpen-monitoring.onrender.com"
+CELLAR = "https://publications.europa.eu/resource/celex/"
 
 @app.after_request
 def cors(response):
@@ -29,48 +33,74 @@ def test():
         return jsonify(error="Nur Testdaten erlaubt"), 403
     return jsonify(status="erfolgreich", message="Testdaten empfangen")
 
+
+def xml_metadata(payload, celex):
+    """Extract only explicit values; do not infer validity, deadlines or requirements."""
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError:
+        return {"format": "nicht als XML lesbar", "celex_im_metadatensatz": False}
+    values = []
+    titles = []
+    dates = []
+    for elem in root.iter():
+        local = elem.tag.rsplit("}", 1)[-1].lower()
+        text = (elem.text or "").strip()
+        if text:
+            values.append(text)
+            if ("title" in local or "titel" in local) and len(text) > 12:
+                titles.append(text)
+            if ("date" in local or "datum" in local) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+                dates.append(text)
+        values.extend(str(v) for v in elem.attrib.values())
+    matched = any(celex in v for v in values)
+    result = {"format": "XML/RDF", "celex_im_metadatensatz": matched}
+    if matched and titles:
+        result["titel_kandidat"] = next((t[:350] for t in titles if "de" in t.lower()), titles[0][:350])
+    if matched and dates:
+        result["datumswerte_ohne_zuordnung"] = list(dict.fromkeys(dates))[:5]
+    return result
+
+
 @app.get("/api/recherche")
 def recherche():
     query = (request.args.get("q") or "").strip()
     if len(query) > 100:
         return jsonify(error="Bezeichnung zu lang"), 400
-    # Vorerst ausschließlich eindeutig bezeichnete EU-Verordnungen/Richtlinien.
-    match = re.fullmatch(r"(?:(?:EU|Verordnung|Richtlinie|VO|RL)[\s()/-]*)?(20\d{2})/(\d{1,4})", query, flags=re.I)
+    match = re.fullmatch(r"(?:(?:EU|Verordnung|Richtlinie|VO|RL)[\s()/-]*)?(20\d{2})/(\d{1,4})", query, re.I)
     if not match:
-        return jsonify(status="nicht_unterstützt", hinweis="Derzeit nur EU 2024/573 oder EU 2024/1275 im Format EU JJJJ/NNNN. Normen und österreichische Gesetze folgen."), 422
+        return jsonify(status="nicht_unterstuetzt", hinweis="Derzeit nur EU-Rechtsakte im Format EU 2024/573. Normen und österreichische Regelwerke folgen."), 422
     year, number = match.groups()
-    candidates = []
-    for kind, category in (("reg", "EU-Verordnung"), ("dir", "EU-Richtlinie")):
-        url = f"https://publications.europa.eu/resource/celex/3{year}{'R' if kind == 'reg' else 'L'}{int(number):04d}"
+    # If the user specified a type, do not search the other type.
+    lower = query.lower()
+    kinds = [("R", "EU-Verordnung")] if "verordnung" in lower or re.search(r"\bvo\b", lower) else ([("L", "EU-Richtlinie")] if "richtlinie" in lower or re.search(r"\brl\b", lower) else [("R", "EU-Verordnung"), ("L", "EU-Richtlinie")])
+    hits = []
+    failures = []
+    for letter, category in kinds:
+        celex = f"3{year}{letter}{int(number):04d}"
+        url = CELLAR + celex
         try:
-            resp = requests.get(url, timeout=12, headers={"User-Agent": "Regelwerksmonitor-Prototyp/1.0", "Accept-Language": "de"})
-            resp.raise_for_status()
-            app.logger.warning(
-                "EUR-Lex Diagnose: HTTP=%s URL=%s CELEX-im-Text=%s",
-                resp.status_code,
-                resp.url,
-                "32024R0573" in resp.text
-            )
-
-            soup = BeautifulSoup(resp.text, "html.parser")
-            content = soup.get_text(" ", strip=True)
-            # Nur dann als Treffer behandeln, wenn CELEX und Typ im Dokument vorkommen.
-            celex = f"3{year}{'R' if kind == 'reg' else 'L'}{int(number):04d}"
-            if celex not in content and celex not in resp.text:
+            resp = requests.get(url, headers={"Accept": "application/rdf+xml", "Accept-Language": "deu", "User-Agent": "Regelwerksmonitor-Test/1.0"}, timeout=20, allow_redirects=True)
+            app.logger.info("CELLAR %s HTTP=%s Content-Type=%s", celex, resp.status_code, resp.headers.get("Content-Type", ""))
+            if resp.status_code == 404:
                 continue
-            title = soup.title.get_text(" ", strip=True) if soup.title else ""
-            candidates.append({"bezeichnung": f"{category} {year}/{int(number)}", "kategorie": category, "quelle": url, "seitentitel": title[:300], "celex": celex})
-        except (requests.RequestException, ValueError) as exc:
-            app.logger.warning(
-                "EUR-Lex-Abruf fehlgeschlagen: %s | %s",
-                url,
-                str(exc)
-            )
-            continue
-    if not candidates:
-        return jsonify(status="nicht_verifiziert", hinweis="Offizielle Quelle derzeit nicht eindeutig abrufbar. Bitte manuell prüfen."), 503
-    return jsonify(status="quellen_vorschlag", treffer=candidates, pruefung_erforderlich=True,
-                   hinweis="Noch keine automatische Rechtsprüfung. Ausgabe, Anwendungsfristen, Status und Anforderungen müssen vor Übernahme verifiziert werden.")
+            resp.raise_for_status()
+            if len(resp.content) > 4_000_000:
+                failures.append(f"{celex}: Antwort zu groß")
+                continue
+            meta = xml_metadata(resp.content, celex)
+            hit = {"bezeichnung": f"{category} {year}/{int(number)}", "kategorie": category, "celex": celex,
+                   "quelle": url, "abgerufen_am": datetime.now(timezone.utc).date().isoformat(),
+                   "pruefung_erforderlich": True, "metadaten": meta}
+            hit["identitaet_bestaetigt"] = meta["celex_im_metadatensatz"]
+            hits.append(hit)
+        except requests.RequestException as exc:
+            app.logger.warning("CELLAR-Abfrage %s fehlgeschlagen: %s", celex, str(exc))
+            failures.append(f"{celex}: Abruf fehlgeschlagen")
+    if not hits:
+        return jsonify(status="nicht_verifiziert", hinweis="Kein auswertbarer CELLAR-Datensatz. Keine Daten übernommen.", fehler=failures), 503
+    return jsonify(status="quellen_vorschlag", treffer=hits, pruefung_erforderlich=True,
+                   hinweis="Nur Quellen- und Metadatenvorschlag. Titel, Ausgabe, Rechtsstand, Anwendungsfristen und technische Anforderungen sind nicht abschließend geprüft. Keine automatische Übernahme.")
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
