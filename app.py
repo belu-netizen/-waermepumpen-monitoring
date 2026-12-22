@@ -3,6 +3,7 @@ from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
+
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({
@@ -10,6 +11,7 @@ def home():
         "application": "Wärmepumpen-Regelwerksmonitor Österreich",
         "message": "Backend funktioniert"
     })
+
 
 @app.route("/api/test", methods=["GET", "POST"])
 def test():
@@ -21,6 +23,22 @@ def test():
 
     data = request.get_json(silent=True)
 
+    if not isinstance(data, dict):
         return jsonify({
             "error": "JSON-Daten erwartet"
         }), 400
+
+    if data.get("test") is not True:
+        return jsonify({
+            "error": "Nur Testdaten erlaubt"
+        }), 403
+
+    return jsonify({
+        "status": "erfolgreich",
+        "message": "Testdaten empfangen"
+    })
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
